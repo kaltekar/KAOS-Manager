@@ -64,8 +64,8 @@ Class TrayMenu extends Settings_Gui {
                 Reload()
             }
             Else if (ItemName = "Open") {
-                if WinExist("EVE-X-Preview - Settings") {
-                    WinActivate("EVE-X-Preview - Settings")
+                if WinExist(SETTINGS_WINDOW_TITLE) {
+                    WinActivate(SETTINGS_WINDOW_TITLE)
                     Return
                 }
                 This.MainGui()

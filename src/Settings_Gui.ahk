@@ -5,7 +5,7 @@
 
         SetControlDelay(-1)
         This.S_Gui := Gui("+OwnDialogs +MinimizeBox -Resize -MaximizeBox SysMenu +MinSize500x250")
-        This.S_Gui.Title := "EVE-X-Preview - Settings"
+        This.S_Gui.Title := SETTINGS_WINDOW_TITLE
 
         ;Font options for the Buttons
         This.S_Gui.SetFont("s10 w700")

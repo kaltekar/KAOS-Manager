@@ -22,17 +22,25 @@ SetTitleMatchMode 3
 
 A_MaxHotKeysPerInterval := 10000 
 
+; Application identity
+APP_NAME := "EVE-ALT Preview"
+APP_SUBTITLE := "Alt Locator Tool"
+SETTINGS_WINDOW_TITLE := APP_NAME " - Settings"
+SETTINGS_FILE := "EVE-ALT-Preview.json"
+; Settings file used by EVE-X Preview, copied to SETTINGS_FILE on first start
+LEGACY_SETTINGS_FILE := "EVE-X-Preview.json"
+
 /*
 TODO #########################
 */
 
-;@Ahk2Exe-Let U_version = 1.0.4.
+;@Ahk2Exe-Let U_version = 1.1.0
 ;@Ahk2Exe-SetVersion %U_version%
 ;@Ahk2Exe-SetFileVersion %U_version%
-;@Ahk2Exe-SetCopyright gonzo83
-;@Ahk2Exe-SetDescription EVE-X-Preview
-;@Ahk2Exe-SetProductName EVE-X-Preview
-;@Ahk2Exe-ExeName EVE-X-Preview
+;@Ahk2Exe-SetCopyright (c) 2024 g0nzo83; (c) 2026 Kaltekar
+;@Ahk2Exe-SetDescription EVE-ALT Preview - Alt Locator Tool
+;@Ahk2Exe-SetProductName EVE-ALT Preview
+;@Ahk2Exe-ExeName EVE-ALT-Preview
 
 ;@Ahk2Exe-AddResource icon.ico, 160  ; Replaces 'H on blue'
 ;@Ahk2Exe-AddResource icon-suspend.ico, 206  ; Replaces 'S on green'
@@ -43,6 +51,7 @@ TODO #########################
 
 if !(A_IsCompiled)
     TraySetIcon("icon.ico",,true)
+A_IconTip := APP_NAME " - " APP_SUBTITLE
 
 ; Catch all unhandled Errors to prevent the Script from stopping 
 OnError(Error_Handler)
@@ -53,32 +62,35 @@ Call := Main_Class()
 
 Load_JSON() {
     DJSON := JSON.Load(default_JSON)
-    if !(FileExist("EVE-X-Preview.json")) {
-        FileAppend(JSON.Dump(DJSON,,"    " ), "EVE-X-Preview.json")
-        _JSON :=  JSON.Load(FileRead("EVE-X-Preview.json"))
+    ; Carry over settings from an existing EVE-X Preview install; the old file is left as a backup
+    if (!FileExist(SETTINGS_FILE) && FileExist(LEGACY_SETTINGS_FILE))
+        FileCopy(LEGACY_SETTINGS_FILE, SETTINGS_FILE)
+    if !(FileExist(SETTINGS_FILE)) {
+        FileAppend(JSON.Dump(DJSON,,"    " ), SETTINGS_FILE)
+        _JSON :=  JSON.Load(FileRead(SETTINGS_FILE))
         return _JSON
     }
     else {
         Try {
-            if (FileExist("EVE-X-Preview.json")) {
+            if (FileExist(SETTINGS_FILE)) {
                 ;if needed because of Backward combativity from the alpha versions 
                 MergeJson()
             }
             _JSON := JsonMergeNoOverwrite(
                                             DJSON,
-                                            JSON.Load(FileRead("EVE-X-Preview.json"))
+                                            JSON.Load(FileRead(SETTINGS_FILE))
                                         )
-            FileDelete("EVE-X-Preview.json")   
-            FileAppend(JSON.Dump(_JSON,,"    " ), "EVE-X-Preview.json")
+            FileDelete(SETTINGS_FILE)   
+            FileAppend(JSON.Dump(_JSON,,"    " ), SETTINGS_FILE)
         }
         catch as e  {
             value := MsgBox("The settings file is corrupted. Do you want to create a new one?",,"OKCancel")
             if (value = "Cancel") 
                 ExitApp()
 
-            FileDelete("EVE-X-Preview.json")
-            FileAppend(JSON.Dump(DJSON,, "    "), "EVE-X-Preview.json")
-            _JSON :=  JSON.Load(FileRead("EVE-X-Preview.json"))
+            FileDelete(SETTINGS_FILE)
+            FileAppend(JSON.Dump(DJSON,, "    "), SETTINGS_FILE)
+            _JSON :=  JSON.Load(FileRead(SETTINGS_FILE))
         }
     }
     return _JSON
@@ -99,7 +111,7 @@ JsonMergeNoOverwrite(obj1, obj2) {
 
 
 ;THis function is only used to merge the Json from old versions into the new one 
-MergeJson(Settingsfile := "EVE-X-Preview.json", dJson := JSON.Load(default_JSON)) {    
+MergeJson(Settingsfile := SETTINGS_FILE, dJson := JSON.Load(default_JSON)) {    
     ;Load the content from the existing Json File
     fileObj := FileOpen(Settingsfile,"r", "Utf-8")
     JsonRaw := fileObj.Read(), fileObj.Close()

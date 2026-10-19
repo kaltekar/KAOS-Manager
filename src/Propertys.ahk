@@ -537,8 +537,8 @@ class Propertys extends TrayMenu {
         if (This.LastUsedProfile = "" || !This.Profiles.Has(This.LastUsedProfile))
             This.LastUsedProfile := "Default"
 
-        ; FileDelete("EVE-X-Preview.json")
-        ; FileAppend(JSON.Dump(This._JSON, , "    "), "EVE-X-Preview.json")
+        ; FileDelete(SETTINGS_FILE)
+        ; FileAppend(JSON.Dump(This._JSON, , "    "), SETTINGS_FILE)
         SetTimer(This.Save_Settings_Delay_Timer, -200)
 
         ;Index := This.SelectProfile_DDL.Value
@@ -570,17 +570,17 @@ class Propertys extends TrayMenu {
             Result := "No"
 
         if Result = "Yes"
-            This._JSON["_Profiles"][Obj.value] := JSON.Load(FileRead("EVE-X-Preview.json"))["_Profiles"][This.LastUsedProfile]
+            This._JSON["_Profiles"][Obj.value] := JSON.Load(FileRead(SETTINGS_FILE))["_Profiles"][This.LastUsedProfile]
         else if Result = "No"
             This._JSON["_Profiles"][Obj.value] := This.default_JSON["_Profiles"]["Default"]
         else
             Return 0
 
-        FileDelete("EVE-X-Preview.json")
-        FileAppend(JSON.Dump(This._JSON, , "    "), "EVE-X-Preview.json")
+        FileDelete(SETTINGS_FILE)
+        FileAppend(JSON.Dump(This._JSON, , "    "), SETTINGS_FILE)
         This.SelectProfile_DDL.Delete()
         This.SelectProfile_DDL.Add(This.Profiles_to_Array())
-        ControlChooseString(Obj.value, This.SelectProfile_DDL, "EVE-X-Preview - Settings")
+        ControlChooseString(Obj.value, This.SelectProfile_DDL, SETTINGS_WINDOW_TITLE)
         This.LastUsedProfile := Obj.value
         Return
     }

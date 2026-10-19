@@ -192,7 +192,7 @@ Class Main_Class extends ThumbWindow {
             ;if the user has selected Global Hotkey. This means the Hotkey will alsways trigger as long at least 1 EVE Window exist.
             ;if a Window does not Exist which was assigned to the hotkey the hotkey will be dissabled until the Window exist again
             if(This.Global_Hotkeys) {
-                HotIf (*) => WinExist(This.EVEExe) && WinExist("EVE - " title ) && !WinActive("EVE-X-Preview - Settings")
+                HotIf (*) => WinExist(This.EVEExe) && WinExist("EVE - " title ) && !WinActive(SETTINGS_WINDOW_TITLE)
                 try {
                     Hotkey This._Hotkeys[title], (*) => This.ActivateEVEWindow(,,title), "P1"
                 }
@@ -325,7 +325,7 @@ Class Main_Class extends ThumbWindow {
      ; To Check if atleast One Win stil Exist in the Array for the cycle groups hotkeys
     OnWinExist(Arr, *) {
         for index, Name in Arr {
-            If ( WinExist("EVE - " Name " Ahk_Exe exefile.exe") && !WinActive("EVE-X-Preview - Settings") ) {
+            If ( WinExist("EVE - " Name " Ahk_Exe exefile.exe") && !WinActive(SETTINGS_WINDOW_TITLE) ) {
                 return true
             }
         }
@@ -730,8 +730,8 @@ Class Main_Class extends ThumbWindow {
     }
 
     SaveJsonToFile() {
-        FileDelete("EVE-X-Preview.json")
-        FileAppend(JSON.Dump(This._JSON, , "    "), "EVE-X-Preview.json")
+        FileDelete(SETTINGS_FILE)
+        FileAppend(JSON.Dump(This._JSON, , "    "), SETTINGS_FILE)
     }
 }
 

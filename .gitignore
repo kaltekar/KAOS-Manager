@@ -1,0 +1,8 @@
+# Compiled builds
+*.exe
+
+# User settings created at runtime
+EVE-ALT-Preview.json
+EVE-X-Preview.json
+
+__pycache__/
