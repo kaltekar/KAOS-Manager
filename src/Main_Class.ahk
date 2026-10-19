@@ -591,7 +591,7 @@ Class Main_Class extends ThumbWindow {
 
     ;Saves the possitions of all Windows and stores
     Client_Possitions() {
-        IDs := WinGetList("Ahk_Exe " This.EVEExe)
+        IDs := WinGetList(This.EVEExe)
         for k, v in IDs {
             Title := This.CleanTitle(WinGetTitle("Ahk_id " v))
             if !(Title = "") {
