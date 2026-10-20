@@ -10,7 +10,7 @@ class CharactersPage extends SettingsPage {
 
         ;## List view
         this.Head := this.Own(Ui.Label(G, "Characters", , , 20, 600), L)
-        this.ColorsRow := SettingsRow(this, L, Icons.palette, "Per-character colors", "Use each character's own border and name colors instead of the thumbnail defaults")
+        this.ColorsRow := SettingsRow(this, Icons.palette, "Per-character colors", "Use each character's own border and name colors instead of the thumbnail defaults", L)
         this.ColorsToggle := this.ColorsRow.Add(Ui.Toggle(G, 0, (c) => this.SetCustomColors(c.Value)), 40, 20)
         this.Notice := this.Own(Ui.Label(G, "The Default profile is a template and can't be changed. Create or copy a profile to edit characters.", Ui.C.Text2, , 10), L)
 
@@ -27,11 +27,7 @@ class CharactersPage extends SettingsPage {
             this.Headers.Push(this.Own(Ui.Label(G, Name, Ui.C.Text2, , 9), L))
 
         G.SetFont("s10 c" Ui.C.Text, Ui.FontName)
-        LV := this.LV := this.Own(G.Add("ListView", "-Hdr -E0x200 -Multi +LV0x10020 NoSortHdr Background" Ui.C.List, ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"]), L)
-        Ui.Theme(LV.Hwnd, "DarkMode_Explorer")
-        IL := DllCall("comctl32\ImageList_Create", "Int", 1, "Int", Ui.S(34), "UInt", 0x20, "Int", 1, "Int", 1, "Ptr") ; sets the row height
-        SendMessage(0x1003, 1, IL, LV) ; LVM_SETIMAGELIST, LVSIL_SMALL
-        Ui.Drawers[LV.Hwnd] := ObjBindMethod(this, "DrawRow")
+        LV := this.LV := this.Own(Ui.List(G, ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"], ObjBindMethod(this, "RowCells")), L)
         LV.OnEvent("DoubleClick", (lv, Row) => Row ? this.OpenDetails(this.Rows[Row]) : 0)
         this.Empty := this.Own(Ui.Label(G, "No characters match your search.", Ui.C.Text2, Ui.C.List, 10, , "Center"), L)
 
@@ -45,7 +41,7 @@ class CharactersPage extends SettingsPage {
         Ui.Paint(this.DDot, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Ui.C.Back), Ui.Dot(hdc, w // 2, h // 2, Ui.S(4), IsObject(this.Sel) && this.Sel.Online ? Ui.C.Online : Ui.C.Offline)))
         this.DStatus := this.Own(Ui.Label(G, "", Ui.C.Text2, , 10), D)
 
-        this.RHotkey := SettingsRow(this, D, Icons.keyboard, "Hotkey", "Brings this client to the front")
+        this.RHotkey := SettingsRow(this, Icons.keyboard, "Hotkey", "Brings this client to the front", D)
         this.HkClear := this.RHotkey.Add(Ui.IconButton(G, Icons.x, "Clear", (*) => this.SetHotkey(""), true, B), 32, 32)
         this.HkBtn := this.RHotkey.Add(Ui.IconButton(G, Icons.player_record, "Record a hotkey: press the key or mouse button", (*) => this.RecordHotkey(), false, B), 32, 32)
         this.HkField := this.RHotkey.Add(Ui.Field(G, "", (e, *) => this.Loading ? 0 : this.SetHotkey(Trim(e.Value), false)), 170, 32)
@@ -55,7 +51,7 @@ class CharactersPage extends SettingsPage {
                    , ["Text", Icons.typography, "Name text color", ""]
                    , ["IABorder", Icons.border_outer, "Inactive border color", "Used when borders on inactive clients are turned on"]] {
             Key := Spec[1]
-            Row := SettingsRow(this, D, Spec[2], Spec[3], Spec[4])
+            Row := SettingsRow(this, Spec[2], Spec[3], Spec[4], D)
             Reset := Row.Add(Ui.IconButton(G, Icons.arrow_back_up, "Use the default color", ObjBindMethod(this, "SetColor", Key, ""), true, B), 32, 32)
             Hex := Row.Add(Ui.Field(G, "", ObjBindMethod(this, "ColorTyped", Key)), 110, 32)
             Sw := Row.Add(Ui.Swatch(G, "", ObjBindMethod(this, "PickColor", Key)), 32, 32)
@@ -63,25 +59,34 @@ class CharactersPage extends SettingsPage {
             this.ColorUi[Key] := { Row: Row, Hex: Hex, Swatch: Sw, Reset: Reset }
         }
 
-        this.RNeverMin := SettingsRow(this, D, Icons.pin, "Never minimize", "Keep this client open and its preview live when inactive clients are minimized")
+        this.RNeverMin := SettingsRow(this, Icons.pin, "Never minimize", "Keep this client open and its preview live when inactive clients are minimized", D)
         this.NeverMinToggle := this.RNeverMin.Add(Ui.Toggle(G, 0, (c) => this.SetFlag("NeverMinimize", c.Value)), 40, 20)
-        this.RHidden := SettingsRow(this, D, Icons.eye_off, "Hide thumbnail", "Don't show a thumbnail for this character")
+        this.RHidden := SettingsRow(this, Icons.eye_off, "Hide thumbnail", "Don't show a thumbnail for this character", D)
         this.HiddenToggle := this.RHidden.Add(Ui.Toggle(G, 0, (c) => this.SetFlag("Hidden", c.Value)), 40, 20)
-        this.RGroups := SettingsRow(this, D, Icons.arrows_shuffle, "Hotkey groups", "Groups are edited in the Hotkey groups section")
+        this.RGroups := SettingsRow(this, Icons.arrows_shuffle, "Hotkey groups", "Groups are edited in the Hotkey groups section", D)
         this.GroupsText := this.RGroups.Add(Ui.Label(G, "", Ui.C.Text2, Ui.C.Card, 10, , "Right"), 300, 24)
 
-        for c in L
-            this.Ctrls.Push(c)
-        for c in D
-            this.Ctrls.Push(c)
+    }
+
+    ; Registers a control with the list or details view
+    Own(Ctrl, List) {
+        List.Push(Ctrl)
+        if Ctrl.HasProp("Frame")
+            List.Push(Ctrl.Frame)
+        return Ctrl
     }
 
     Show(On) {
+        this.ShowView()
+        super.Show(On)
+    }
+
+    ShowView() {
         for c in this.LCtrls
-            c.Visible := On && this.View = "list"
+            c.Visible := this.View = "list"
         for c in this.DCtrls
-            c.Visible := On && this.View = "details"
-        if (On && this.View = "list")
+            c.Visible := this.View = "details"
+        if (this.View = "list")
             this.Empty.Visible := this.Rows.Length = 0, this.Notice.Visible := this.IsDefaultProfile
     }
 
@@ -107,14 +112,10 @@ class CharactersPage extends SettingsPage {
         for i, c in Cols
             Fixed += c
         Cols[1] := Max(160, W - Fixed - 22)
-        this.ColPx := []
         Hx := X
-        for i, c in Cols {
-            Ui.Move(this.Headers[i], Hx + (i = 1 ? 30 : 8), y, c - 8, 22)
-            this.LV.ModifyCol(i, Ui.S(c))
-            this.ColPx.Push(Ui.S(c))
-            Hx += c
-        }
+        for i, c in Cols
+            Ui.Move(this.Headers[i], Hx + (i = 1 ? 30 : 10), y, c - 10, 22), Hx += c
+        Ui.SetColumns(this.LV, Cols)
         y += 26
         Ui.Move(this.LV, X, y, W, Y + H - y)
         Ui.Move(this.Empty, X, y + 40, W, 30)
@@ -137,9 +138,10 @@ class CharactersPage extends SettingsPage {
             y := this.ColorUi[Key].Row.Layout(X, y, W) + 4
         y := this.RNeverMin.Layout(X, y + 8, W) + 4
         y := this.RHidden.Layout(X, y, W) + 4
-        this.RGroups.Layout(X, y, W)
+        y := this.RGroups.Layout(X, y, W)
         for c in this.DCtrls
             c.Redraw()
+        return y
     }
 
     ProfileChanged() {
@@ -183,7 +185,7 @@ class CharactersPage extends SettingsPage {
         }
         this.LV.Opt("+Redraw")
         this.Empty.Text := this.Chars.Length ? "No characters match your search." : "No characters yet. Add one, or add everyone who's logged in."
-        this.Empty.Visible := this.View = "list" && this.Rows.Length = 0 && this.Win.Current == this
+        this.Empty.Visible := this.View = "list" && this.Rows.Length = 0
     }
 
     Selected() {
@@ -191,45 +193,26 @@ class CharactersPage extends SettingsPage {
         return Row ? this.Rows[Row] : ""
     }
 
-    ; NM_CUSTOMDRAW for the list: every row is drawn here
-    DrawRow(hLV, lParam) {
-        Stage := NumGet(lParam, 3 * A_PtrSize, "UInt")
-        if (Stage = 0x1) ; CDDS_PREPAINT
-            return 0x20 ; CDRF_NOTIFYITEMDRAW
-        if (Stage != 0x10001) ; CDDS_ITEMPREPAINT
-            return 0
-        hdc := NumGet(lParam, 4 * A_PtrSize, "Ptr"), Item := NumGet(lParam, 5 * A_PtrSize + 16, "UPtr")
-        if (Item >= this.Rows.Length)
-            return 0
-        c := this.Rows[Item + 1]
-        rc := Buffer(16, 0)
-        DllCall("SendMessage", "Ptr", hLV, "UInt", 0x100E, "Ptr", Item, "Ptr", rc) ; LVM_GETITEMRECT, LVIR_BOUNDS
-        L := NumGet(rc, 0, "Int"), T := NumGet(rc, 4, "Int"), R := NumGet(rc, 8, "Int"), B := NumGet(rc, 12, "Int")
-        Sel := DllCall("SendMessage", "Ptr", hLV, "UInt", 0x102C, "Ptr", Item, "Ptr", 2) & 2 ; LVM_GETITEMSTATE, LVIS_SELECTED
-        Ui.Fill(hdc, L, T, R, B, Sel ? Ui.C.ListSel : Ui.C.List)
-        Ui.Fill(hdc, L, B - 1, R, B, Ui.C.ListLine)
-
-        F := Ui.Font(Ui.FontName, 10), P := Ui.S(8), x := L, Cw := this.ColPx
-        Main := c.Online ? Ui.C.Text : Ui.C.Text2
-        Ui.Dot(hdc, x + Ui.S(16), (T + B) // 2, Ui.S(4), c.Online ? Ui.C.Online : Ui.C.Offline)
-        Ui.Text(hdc, c.Name, x + Ui.S(30), T, x + Cw[1] - P, B, Main, F), x += Cw[1]
-        Ui.Text(hdc, c.Hotkey = "" ? "None" : c.Hotkey, x + P, T, x + Cw[2] - P, B, c.Hotkey = "" ? Ui.C.Text2 : Main, F), x += Cw[2]
-        if (c.Border != "" || c.Text != "" || c.IABorder != "") {
-            s := Ui.S(16), sx := x + P, sy := (T + B - s) // 2
+    ; Cells for one list row; the name cell and the colors cell draw themselves
+    RowCells(Row) {
+        if (Row > this.Rows.Length)
+            return ""
+        c := this.Rows[Row], Main := c.Online ? Ui.C.Text : Ui.C.Text2
+        Name(hdc, L, T, R, B) {
+            Ui.Dot(hdc, L + Ui.S(6), (T + B) // 2, Ui.S(4), c.Online ? Ui.C.Online : Ui.C.Offline)
+            Ui.Text(hdc, c.Name, L + Ui.S(20), T, R, B, Main, Ui.Font(Ui.FontName, 10))
+        }
+        Swatches(hdc, L, T, R, B) {
+            s := Ui.S(16), sx := L, sy := (T + B - s) // 2
             for Hex in [c.Border, c.Text, c.IABorder] {
-                if (Hex = "")
-                    Ui.RoundBox(hdc, sx, sy, sx + s, sy + s, Ui.S(3), Ui.C.List, Ui.C.Offline)
-                else
-                    Ui.RoundBox(hdc, sx, sy, sx + s, sy + s, Ui.S(3), Hex, "555555")
+                Ui.RoundBox(hdc, sx, sy, sx + s, sy + s, Ui.S(3), Hex = "" ? Ui.C.List : Hex, Hex = "" ? Ui.C.Offline : "555555")
                 sx += s + Ui.S(5)
             }
         }
-        else
-            Ui.Text(hdc, "Default", x + P, T, x + Cw[3] - P, B, Ui.C.Text2, F)
-        x += Cw[3]
-        Ui.Text(hdc, c.NeverMinimize ? "Yes" : "", x + P, T, x + Cw[4] - P, B, Main, F), x += Cw[4]
-        Ui.Text(hdc, c.Hidden ? "Yes" : "", x + P, T, x + Cw[5] - P, B, Main, F)
-        return 4 ; CDRF_SKIPDEFAULT
+        HasColors := c.Border != "" || c.Text != "" || c.IABorder != ""
+        return [Name, c.Hotkey = "" ? { Text: "None", Color: Ui.C.Text2 } : { Text: c.Hotkey, Color: Main }
+              , HasColors ? Swatches : { Text: "Default", Color: Ui.C.Text2 }
+              , { Text: c.NeverMinimize ? "Yes" : "", Color: Main }, { Text: c.Hidden ? "Yes" : "", Color: Main }]
     }
 
     AddCharacter() {
@@ -284,17 +267,17 @@ class CharactersPage extends SettingsPage {
     ;## Details
 
     OpenDetails(c) {
-        this.Sel := c, this.View := "details"
+        this.Sel := c, this.View := "details", this.ScrollY := 0
         this.LoadDetails()
-        this.Show(true)
+        this.ShowView()
         this.Win.Relayout()
         this.HkField.Focus()
     }
 
     ShowList() {
-        this.View := "list"
+        this.View := "list", this.ScrollY := 0
         this.Fill()
-        this.Show(true)
+        this.ShowView()
         this.Win.Relayout()
         this.LV.Focus()
     }

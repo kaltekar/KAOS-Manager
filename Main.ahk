@@ -13,6 +13,9 @@
 #Include <../src/ui/CharacterStore>
 #Include <../src/ui/SettingsWindow>
 #Include <../src/ui/pages/CharactersPage>
+#Include <../src/ui/pages/HotkeyGroupsPage>
+#Include <../src/ui/pages/ThumbnailsPage>
+#Include <../src/ui/pages/SimplePages>
 
 #SingleInstance Force
 Persistent

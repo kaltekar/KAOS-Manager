@@ -8,23 +8,27 @@ class SettingsWindow {
     static Sections := [
         ["This profile"],
         [CharactersPage, "users", "Characters"],
-        [PlaceholderPage, "arrows_shuffle", "Hotkey groups"],
-        [PlaceholderPage, "photo", "Thumbnails"],
-        [PlaceholderPage, "app_window", "Client behavior"],
+        [HotkeyGroupsPage, "arrows_shuffle", "Hotkey groups"],
+        [ThumbnailsPage, "photo", "Thumbnails"],
+        [ClientBehaviorPage, "app_window", "Client behavior"],
         ["All profiles"],
-        [PlaceholderPage, "keyboard", "Hotkeys and scope"],
-        [PlaceholderPage, "layout_dashboard", "Thumbnail layout"],
-        [PlaceholderPage, "gauge", "Performance"],
+        [HotkeysScopePage, "keyboard", "Hotkeys and scope"],
+        [ThumbnailLayoutPage, "layout_dashboard", "Thumbnail layout"],
+        [PerformancePage, "gauge", "Performance"],
         [""],
-        [PlaceholderPage, "info_circle", "About"]
+        [AboutPage, "info_circle", "About"]
     ]
 
-    static Open(App) {
-        if IsObject(SettingsWindow.Instance) {
-            WinActivate("ahk_id " SettingsWindow.Instance.Gui.Hwnd)
-            return
-        }
-        SettingsWindow.Instance := SettingsWindow(App)
+    ; Opens the window, or brings it to the front. PageTitle selects a section
+    static Open(App, PageTitle := "") {
+        if !IsObject(SettingsWindow.Instance)
+            SettingsWindow.Instance := SettingsWindow(App)
+        Win := SettingsWindow.Instance
+        if (PageTitle != "")
+            for Page in Win.Pages
+                if (Page.Title = PageTitle)
+                    Win.Select(Page)
+        WinActivate("ahk_id " Win.Gui.Hwnd)
     }
 
     __New(App) {
@@ -70,8 +74,8 @@ class SettingsWindow {
         G.OnEvent("Close", (*) => this.Close())
         this.RefreshProfiles()
         this.Current := ""
-        this.Select(this.Pages[1])
         G.Show("w" Ui.S(1040) " h" Ui.S(760))
+        this.Select(this.Pages[1])
     }
 
     Select(Page, *) {
@@ -81,9 +85,10 @@ class SettingsWindow {
             this.Current.Show(false), this.Current.Nav.Spec.Selected := false, this.Current.Nav.Redraw()
         this.Current := Page
         Page.Nav.Spec.Selected := true, Page.Nav.Redraw()
+        Page.ScrollY := 0
         Page.Refresh()
-        Page.Show(true)
         this.Relayout()
+        Page.Show(true)
     }
 
     Relayout() {
@@ -115,17 +120,21 @@ class SettingsWindow {
         Banner := this.App.NeedRestart ? 56 : 0
         for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
             c.Visible := Banner > 0
-        X := SideW + 16, Y := TopH + 18, CW := W - X - 28, CH := H - Y - 20 - Banner
+        X := SideW + 16, Y := TopH + 18, CW := W - X - 12, CH := H - Y - 12 - Banner
         if Banner {
-            By := H - 16 - 46
-            Ui.Move(this.BannerCard, X, By, CW, 46)
-            Ui.Move(this.BannerIcon, X + 14, By, 28, 46)
-            Ui.Move(this.BannerText, X + 50, By + 8, CW - 120, 30)
-            Ui.Move(this.BannerBtn, X + CW - 46, By + 7, 32, 32)
+            By := H - 12 - 46
+            Ui.Move(this.BannerCard, X, By, CW - 16, 46)
+            Ui.Move(this.BannerIcon, X + 14, By + 1, 28, 44)
+            Ui.Move(this.BannerText, X + 50, By + 8, CW - 130, 30)
+            Ui.Move(this.BannerBtn, X + CW - 16 - 46, By + 7, 32, 32)
+            for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
+                c.Redraw()
         }
-        this.Current.Layout(X, Y, CW, CH)
-        for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
-            c.Redraw()
+        if IsObject(this.Current) {
+            this.Current.Rect := [X, Y, CW, CH]
+            Ui.Move(this.Current.G, X, Y, CW, CH)
+            this.Current.DoLayout()
+        }
     }
 
     ; Called by pages after a setting changed
@@ -192,6 +201,8 @@ class SettingsWindow {
     }
 
     Close() {
+        for Page in this.Pages
+            Page.Destroy()
         for Hwnd in this.Gui
             if Ui.Drawers.Has(Hwnd)
                 Ui.Drawers.Delete(Hwnd)
@@ -202,48 +213,225 @@ class SettingsWindow {
     }
 }
 
-; Base class for a settings section. Controls created through Own() are shown and hidden with the page
+; Base class for a settings section. Each page is a child window in the content area, so it clips and
+; scrolls on its own. Layout(X, Y, W, H) places the controls (Y is already shifted by the scroll
+; position) and returns the bottom of the content, or "" for pages that fit the window by design
 class SettingsPage {
     __New(Win, Title, Icon) {
-        this.Win := Win, this.G := Win.Gui, this.App := Win.App, this.Title := Title, this.Icon := Icon
-        this.Ctrls := []
+        this.Win := Win, this.App := Win.App, this.Title := Title, this.Icon := Icon, this.ScrollY := 0, this.Loading := false
+        this.Loaders := [], this.Bound := [], this.ProfileScoped := false, this.Rect := [0, 0, 100, 100]
+        G := this.G := Gui("-Caption -DPIScale +Parent" Win.Gui.Hwnd)
+        Ui.Init(G)
+        Ui.Theme(G.Hwnd, "DarkMode_Explorer") ; dark scrollbar
+        Ui.Scrollers[G.Hwnd] := this
         this.Build()
-        this.Show(false)
-    }
-
-    Own(Ctrl, List := "") {
-        (List = "" ? this.Ctrls : List).Push(Ctrl)
-        if Ctrl.HasProp("Frame")
-            (List = "" ? this.Ctrls : List).Push(Ctrl.Frame)
-        return Ctrl
-    }
-
-    Show(On) {
-        for c in this.Ctrls
-            c.Visible := On
+        Ui.Stack(G)
     }
 
     IsDefaultProfile => this.App.LastUsedProfile = "Default"
+
+    ; Shown at the rectangle the window laid out; a plain Show() would auto-size and center the page
+    Show(On) {
+        if !On
+            return this.G.Hide()
+        r := this.Rect
+        this.G.Show("NA x" Ui.S(r[1]) " y" Ui.S(r[2]) " w" Ui.S(r[3]) " h" Ui.S(r[4]))
+        this.DoLayout()
+    }
+
+    DoLayout() {
+        this.G.GetClientPos(, , &w, &h)
+        W := w * 96 / A_ScreenDPI, H := h * 96 / A_ScreenDPI
+        Bottom := this.Layout(0, -this.ScrollY, W - 16, H)
+        if (Bottom = "") {
+            DllCall("ShowScrollBar", "Ptr", this.G.Hwnd, "Int", 1, "Int", false)
+            return
+        }
+        ContentH := Bottom + this.ScrollY + 16
+        MaxY := Max(0, ContentH - H)
+        if (this.ScrollY > MaxY) {
+            this.ScrollY := MaxY
+            return this.DoLayout()
+        }
+        si := Buffer(28, 0)
+        NumPut("UInt", 28, "UInt", 0x7, "Int", 0, "Int", Ui.S(ContentH), "UInt", Ui.S(H), "Int", Ui.S(this.ScrollY), si) ; SIF_RANGE | SIF_PAGE | SIF_POS
+        DllCall("SetScrollInfo", "Ptr", this.G.Hwnd, "Int", 1, "Ptr", si, "Int", true)
+        DllCall("ShowScrollBar", "Ptr", this.G.Hwnd, "Int", 1, "Int", ContentH > H)
+    }
+
+    ; Mouse wheel and scrollbar messages for this page
+    OnScroll(Msg, wParam) {
+        Old := this.ScrollY
+        if (Msg = 0x20A) { ; WM_MOUSEWHEEL
+            Delta := (wParam >> 16) & 0xFFFF
+            Delta := Delta > 0x7FFF ? Delta - 0x10000 : Delta
+            this.ScrollY -= Delta / 120 * 60
+        }
+        else { ; WM_VSCROLL
+            switch wParam & 0xFFFF {
+                case 0: this.ScrollY -= 40
+                case 1: this.ScrollY += 40
+                case 2: this.ScrollY -= 300
+                case 3: this.ScrollY += 300
+                case 5: this.ScrollY := ((wParam >> 16) & 0xFFFF) * 96 / A_ScreenDPI
+                case 6: this.ScrollY := 0
+                case 7: this.ScrollY := 100000
+            }
+        }
+        this.ScrollY := Max(0, this.ScrollY)
+        if (this.ScrollY != Old)
+            this.DoLayout()
+    }
+
+    ; Page heading with an optional "all profiles" badge. Returns the y below it
+    AddHeader(AllProfiles := false) {
+        this.HeadLabel := Ui.Label(this.G, this.Title, , , 20, 600)
+        this.HeadBadge := AllProfiles ? Ui.Badge(this.G, "all profiles") : ""
+    }
+
+    LayoutHeader(X, Y, W) {
+        TW := Ui.TextWidth(this.Title, 20, 600) + 8
+        Ui.Move(this.HeadLabel, X, Y, TW, 40)
+        if IsObject(this.HeadBadge)
+            Ui.Move(this.HeadBadge, X + TW + 8, Y + 11, Ui.TextWidth("all profiles", 8) + 14, 20)
+        return Y + 56
+    }
+
+    ; Stores a setting through the app's property, saves shortly, and flags a restart when needed
+    Set(Prop, Value, Restart := true) {
+        if this.Loading
+            return
+        this.App.%Prop% := Value
+        this.Saved(Restart)
+    }
+
+    ; Same for map-valued settings such as ThumbnailStartLocation["x"]
+    SetKey(Prop, Key, Value, Restart := true) {
+        if this.Loading
+            return
+        this.App.%Prop%[Key] := Value
+        this.Saved(Restart)
+    }
+
+    Saved(Restart) {
+        if Restart
+            this.App.NeedRestart := 1
+        SetTimer(this.App.Save_Settings_Delay_Timer, -200)
+        this.AfterSet()
+        this.Win.Changed()
+    }
+
+    ; Called after any setting on this page changed
+    AfterSet() {
+    }
+
+    ;## Bindings: controls tied to an app property, loaded by Refresh().
+    ;## Prop is a property name, or [Prop, Key] for map-valued settings
+
+    GetSetting(Prop) => IsObject(Prop) ? this.App.%Prop[1]%[Prop[2]] : this.App.%Prop%
+    StoreSetting(Prop, Value, Restart) => IsObject(Prop) ? this.SetKey(Prop[1], Prop[2], Value, Restart) : this.Set(Prop, Value, Restart)
+
+    BindToggle(Row, Prop, Restart := true, OnChange := "") {
+        t := Row.Add(Ui.Toggle(this.G, 0, (c) => (this.StoreSetting(Prop, c.Value ? 1 : 0, Restart), IsObject(OnChange) ? OnChange(c.Value) : 0)), 40, 20)
+        this.Loaders.Push(() => this.Put(t, this.GetSetting(Prop) ? 1 : 0))
+        this.Bound.Push(t)
+        return t
+    }
+
+    ; Whole-number field. Values below MinValue or not numbers aren't stored
+    BindNumber(Row, Prop, W := 64, Restart := true, MinValue := 0) {
+        f := Row.Add(Ui.Field(this.G, "", (e, *) => IsInteger(Trim(e.Value)) && Trim(e.Value) >= MinValue ? this.StoreSetting(Prop, Trim(e.Value) + 0, Restart) : 0), W, 32)
+        this.Loaders.Push(() => this.Put(f, this.GetSetting(Prop)))
+        this.Bound.Push(f)
+        return f
+    }
+
+    BindText(Row, Prop, W := 170, Restart := true) {
+        f := Row.Add(Ui.Field(this.G, "", (e, *) => Trim(e.Value) != "" ? this.StoreSetting(Prop, Trim(e.Value), Restart) : 0), W, 32)
+        this.Loaders.Push(() => this.Put(f, this.GetSetting(Prop)))
+        this.Bound.Push(f)
+        return f
+    }
+
+    ; Hex field with a swatch that opens the color picker. Adds the field first (it ends up on the right)
+    BindColor(Row, Prop, Restart := true) {
+        f := Row.Add(Ui.Field(this.G, "", (e, *) => SetHex(Trim(e.Value, " #"), false)), 90, 32)
+        s := Row.Add(Ui.Swatch(this.G, "", (*) => (Hex := Ui.PickColor(this.G.Hwnd, s.Color)) != "" ? SetHex(Hex, true) : 0), 32, 32)
+        Ui.Tip(this.G, s, "Pick a color")
+        this.Loaders.Push(() => (this.Put(f, this.GetSetting(Prop)), s.Color := this.GetSetting(Prop), s.Redraw()))
+        this.Bound.Push(f, s)
+        return f
+
+        SetHex(Hex, UpdateField) {
+            if (this.Loading || !RegExMatch(Hex, "^[0-9A-Fa-f]{6}$"))
+                return
+            s.Color := StrLower(Hex), s.Redraw()
+            if UpdateField
+                this.Put(f, StrLower(Hex))
+            this.StoreSetting(Prop, StrLower(Hex), Restart)
+        }
+    }
+
+    ; Small caption inside a row, such as "px" or "Left"
+    RowCaption(Row, Str, W := 30) => Row.Add(Ui.Label(this.G, Str, Ui.C.Text2, Ui.C.Card, 10, , "Right"), W, 24)
+
+    ; Sets a control's value without triggering this page's change handlers
+    Put(Ctrl, Value) {
+        this.Loading := true
+        Ctrl.Value := Value
+        if Ctrl.HasProp("Spec")
+            Ctrl.Redraw()
+        this.Loading := false
+    }
+
+    ; Disables the given controls when the Default profile (a read-only template) is active
+    ReadOnly(Ctrls) {
+        for c in Ctrls
+            c.Enabled := !this.IsDefaultProfile
+    }
+
+    Destroy() {
+        for Hwnd in this.G
+            if Ui.Drawers.Has(Hwnd)
+                Ui.Drawers.Delete(Hwnd)
+        Ui.Scrollers.Delete(this.G.Hwnd)
+    }
+
+    ; Loads every bound control; profile pages are read-only on the Default profile
+    Refresh() {
+        for Load in this.Loaders
+            Load()
+        if this.ProfileScoped
+            this.ReadOnly(this.Bound)
+        this.AfterSet()
+    }
 
     Build() {
     }
     Layout(X, Y, W, H) {
     }
-    Refresh() {
-    }
     ProfileChanged() {
     }
 }
 
-; A card with an icon, a title, an optional description and controls on the right
+; A card with an icon, a title, an optional description and controls on the right.
+; Icon "" makes an indented sub-row without an icon
 class SettingsRow {
-    __New(Page, List, Icon, Title, Sub := "") {
-        G := Page.G, this.Right := []
-        this.Card := Page.Own(Ui.Card(G), List)
-        this.Icon := Page.Own(Ui.Glyph(G, Icon, Ui.C.Card), List)
-        this.Title := Page.Own(Ui.Label(G, Title, , Ui.C.Card, 10.5), List)
-        this.Sub := Sub = "" ? "" : Page.Own(Ui.Label(G, Sub, Ui.C.Text2, Ui.C.Card, 9, , "+0x4000"), List)
-        this.Page := Page, this.List := List
+    __New(Page, Icon, Title, Sub := "", List := "") {
+        G := Page.G, this.Right := [], this.Page := Page, this.List := List
+        this.Card := this.Own(Ui.Card(G))
+        this.Icon := Icon = "" ? "" : this.Own(Ui.Glyph(G, Icon, Ui.C.Card))
+        this.Title := this.Own(Ui.Label(G, Title, , Ui.C.Card, 10.5))
+        this.Sub := Sub = "" ? "" : this.Own(Ui.Label(G, Sub, Ui.C.Text2, Ui.C.Card, 9, , "+0x4000"))
+    }
+
+    Own(Ctrl) {
+        if IsObject(this.List) {
+            this.List.Push(Ctrl)
+            if Ctrl.HasProp("Frame")
+                this.List.Push(Ctrl.Frame)
+        }
+        return Ctrl
     }
 
     Height => this.Sub = "" ? 60 : 70
@@ -251,7 +439,7 @@ class SettingsRow {
     ; Adds a control on the right; rows lay them out right to left in the order added
     Add(Ctrl, W, H) {
         this.Right.Push({ Ctrl: Ctrl, W: W, H: H })
-        return this.Page.Own(Ctrl, this.List)
+        return this.Own(Ctrl)
     }
 
     Layout(X, Y, W) {
@@ -261,28 +449,17 @@ class SettingsRow {
             if r.Ctrl.HasProp("Frame")
                 Ui.MoveField(r.Ctrl, Rx, Y + (H - r.H) / 2, r.W, r.H)
             else
-                Ui.Move(r.Ctrl, Rx, Y + (H - r.H) / 2, r.W, r.H)
+                Ui.Move(r.Ctrl, Rx, Y + (H - r.H) / 2, r.W, r.H), r.Ctrl.Redraw()
             Rx -= 8
         }
-        Ui.Move(this.Card, X, Y, W, H)
-        Ui.Move(this.Icon, X + 14, Y + 1, 30, H - 2) ; inset so it doesn't cover the card border
-        Tw := Rx - (X + 56) - 8
+        Ui.Move(this.Card, X, Y, W, H), this.Card.Redraw()
+        if IsObject(this.Icon)
+            Ui.Move(this.Icon, X + 14, Y + 1, 30, H - 2), this.Icon.Redraw() ; inset so it doesn't cover the card border
+        Tx := X + 56, Tw := Rx - Tx - 8
         if (this.Sub = "")
-            Ui.Move(this.Title, X + 56, Y + 1, Tw, H - 2)
+            Ui.Move(this.Title, Tx, Y + 1, Tw, H - 2)
         else
-            Ui.Move(this.Title, X + 56, Y + 12, Tw, 24), Ui.Move(this.Sub, X + 56, Y + 36, Tw, 20)
+            Ui.Move(this.Title, Tx, Y + 12, Tw, 24), Ui.Move(this.Sub, Tx, Y + 36, Tw, 20)
         return Y + H
-    }
-}
-
-; Sections that aren't built yet
-class PlaceholderPage extends SettingsPage {
-    Build() {
-        this.Head := this.Own(Ui.Label(this.G, this.Title, , , 20, 600))
-        this.Note := this.Own(Ui.Label(this.G, "This section moves here in the next step. Use the current settings window from the tray menu until then.", Ui.C.Text2, , 10))
-    }
-    Layout(X, Y, W, H) {
-        Ui.Move(this.Head, X, Y, W, 40)
-        Ui.Move(this.Note, X, Y + 50, W, 24)
     }
 }

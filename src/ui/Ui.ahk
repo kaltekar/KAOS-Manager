@@ -8,7 +8,7 @@ class Ui {
                 , Disabled: "5D5D5D", Accent: "4CC2FF", Online: "6CCB5F", Offline: "5A5A5A", Warn: "FCE100" }
 
     static FontName := "Segoe UI"
-    static Drawers := Map(), Painters := Map(), Tips := Map(), TipTexts := [], FontCache := Map()
+    static Drawers := Map(), Painters := Map(), Scrollers := Map(), Tips := Map(), TipTexts := [], FontCache := Map()
 
     ; 96-DPI units to pixels
     static S(Units) => Round(Units * A_ScreenDPI / 96)
@@ -60,6 +60,10 @@ class Ui {
                     try return Ui.Drawers[hCtrl].Call(hCtrl, lParam)
                     return 0
                 }
+            }
+            if ((uMsg = 0x20A || uMsg = 0x115) && Ui.Scrollers.Has(hWnd)) { ; WM_MOUSEWHEEL, WM_VSCROLL
+                try Ui.Scrollers[hWnd].OnScroll(uMsg, wParam)
+                return 0
             }
             return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
         }
@@ -169,6 +173,15 @@ class Ui {
         return Ctrl
     }
 
+    ; Small rounded tag, such as "all profiles"
+    static Badge(G, Str, Bg := "") {
+        Bg := Bg = "" ? Ui.C.Back : Bg
+        Ctrl := G.Add("Text")
+        Ui.Paint(Ctrl, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg), Ui.RoundBox(hdc, 0, 0, w, h, Ui.S(3), Bg, "2F5F7A")
+            , Ui.Text(hdc, Str, 0, 0, w, h, Ui.C.Accent, Ui.Font(Ui.FontName, 8), 0x25)))
+        return Ctrl
+    }
+
     static ToBottom(Ctrl) => DllCall("SetWindowPos", "Ptr", Ctrl.Hwnd, "Ptr", 1, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13) ; HWND_BOTTOM
 
     ; Puts painted backgrounds under everything else: field frames above cards, cards at the bottom.
@@ -247,6 +260,77 @@ class Ui {
         if IsObject(OnClick)
             Ctrl.OnEvent("Click", OnClick)
         return Ctrl
+    }
+
+    ; Dark list with custom-drawn rows and no header (pages draw their own column labels).
+    ; Cells(Row) returns one entry per column: a string, {Text, Color}, or a function
+    ; (hdc, L, T, R, B) that draws the cell. Set column widths with Ui.SetColumns
+    static List(G, Columns, Cells, RowH := 34) {
+        G.SetFont("s10 c" Ui.C.Text, Ui.FontName)
+        LV := G.Add("ListView", "-Hdr -E0x200 -Multi +LV0x10020 NoSortHdr Background" Ui.C.List, Columns)
+        Ui.Theme(LV.Hwnd, "DarkMode_Explorer")
+        IL := DllCall("comctl32\ImageList_Create", "Int", 1, "Int", Ui.S(RowH), "UInt", 0x20, "Int", 1, "Int", 1, "Ptr") ; sets the row height
+        SendMessage(0x1003, 1, IL, LV) ; LVM_SETIMAGELIST, LVSIL_SMALL
+        LV.ColPx := []
+        Ui.Drawers[LV.Hwnd] := ObjBindMethod(Ui, "_DrawListRow", LV, Cells)
+        return LV
+    }
+
+    ; Widths in 96-DPI units
+    static SetColumns(LV, Widths) {
+        LV.ColPx := []
+        for i, w in Widths
+            LV.ModifyCol(i, Ui.S(w)), LV.ColPx.Push(Ui.S(w))
+    }
+
+    static _DrawListRow(LV, Cells, hLV, lParam) {
+        Stage := NumGet(lParam, 3 * A_PtrSize, "UInt")
+        if (Stage = 0x1) ; CDDS_PREPAINT
+            return 0x30 ; CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT
+        if (Stage = 0x2) ; CDDS_POSTPAINT: cover the column lines the theme draws below and beside the rows
+            return Ui._FillListGaps(hLV, NumGet(lParam, 4 * A_PtrSize, "Ptr"))
+        if (Stage != 0x10001) ; CDDS_ITEMPREPAINT
+            return 0
+        hdc := NumGet(lParam, 4 * A_PtrSize, "Ptr"), Item := NumGet(lParam, 5 * A_PtrSize + 16, "UPtr")
+        Row := Cells.Call(Item + 1)
+        if !IsObject(Row)
+            return 0
+        rc := Buffer(16, 0)
+        DllCall("SendMessage", "Ptr", hLV, "UInt", 0x100E, "Ptr", Item, "Ptr", rc) ; LVM_GETITEMRECT, LVIR_BOUNDS
+        L := NumGet(rc, 0, "Int"), T := NumGet(rc, 4, "Int"), R := NumGet(rc, 8, "Int"), B := NumGet(rc, 12, "Int")
+        Sel := DllCall("SendMessage", "Ptr", hLV, "UInt", 0x102C, "Ptr", Item, "Ptr", 2) & 2 ; LVM_GETITEMSTATE, LVIS_SELECTED
+        Ui.Fill(hdc, L, T, R, B, Sel ? Ui.C.ListSel : Ui.C.List)
+        Ui.Fill(hdc, L, B - 1, R, B, Ui.C.ListLine)
+        x := L, P := Ui.S(10), F := Ui.Font(Ui.FontName, 10)
+        for i, w in LV.ColPx {
+            Cell := Row.Length >= i ? Row[i] : ""
+            if (Cell is Func)
+                Cell(hdc, x + P, T, x + w - P, B)
+            else if IsObject(Cell)
+                Ui.Text(hdc, Cell.Text, x + P, T, x + w - P, B, Cell.Color, F)
+            else
+                Ui.Text(hdc, Cell, x + P, T, x + w - P, B, Ui.C.Text, F)
+            x += w
+        }
+        return 4 ; CDRF_SKIPDEFAULT
+    }
+
+    static _FillListGaps(hLV, hdc) {
+        cr := Buffer(16)
+        DllCall("GetClientRect", "Ptr", hLV, "Ptr", cr)
+        W := NumGet(cr, 8, "Int"), H := NumGet(cr, 12, "Int")
+        Count := DllCall("SendMessage", "Ptr", hLV, "UInt", 0x1004, "Ptr", 0, "Ptr", 0) ; LVM_GETITEMCOUNT
+        Bottom := 0, Right := 0
+        if Count {
+            rc := Buffer(16, 0)
+            DllCall("SendMessage", "Ptr", hLV, "UInt", 0x100E, "Ptr", Count - 1, "Ptr", rc) ; last row
+            Bottom := Max(0, NumGet(rc, 12, "Int")), Right := NumGet(rc, 8, "Int")
+        }
+        if (Bottom < H)
+            Ui.Fill(hdc, 0, Bottom, W, H, Ui.C.List)
+        if (Right < W)
+            Ui.Fill(hdc, Right, 0, W, Min(Bottom, H), Ui.C.List)
+        return 0
     }
 
     static _Owner(Ctrl) {
