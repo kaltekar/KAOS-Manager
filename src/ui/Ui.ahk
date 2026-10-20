@@ -1,0 +1,364 @@
+﻿; Native UI toolkit for the settings window: Windows 11 dark colors, painted and custom-drawn
+; controls, the Tabler icon font, tooltips, the color picker and hotkey recording.
+; Windows created with it use -DPIScale; all sizes passed to these helpers are 96-DPI units.
+class Ui {
+    static C := { Back: "202020", Card: "2B2B2B", CardBorder: "1D1D1D", Field: "2D2D2D", FieldBorder: "3A3A3A"
+                , FieldLine: "8A8A8A", Hot: "323232", Pressed: "272727", NavHot: "292929", NavSel: "2D2D2D"
+                , List: "1C1C1C", ListLine: "262626", ListSel: "2F3B45", Text: "FFFFFF", Text2: "9D9D9D"
+                , Disabled: "5D5D5D", Accent: "4CC2FF", Online: "6CCB5F", Offline: "5A5A5A", Warn: "FCE100" }
+
+    static FontName := "Segoe UI"
+    static Drawers := Map(), Painters := Map(), Tips := Map(), TipTexts := [], FontCache := Map()
+
+    ; 96-DPI units to pixels
+    static S(Units) => Round(Units * A_ScreenDPI / 96)
+
+    static ColorRef(Hex) {
+        c := Integer("0x" Hex)
+        return ((c & 0xFF) << 16) | (c & 0xFF00) | (c >> 16)
+    }
+
+    static Theme(Hwnd, Name) => DllCall("uxtheme\SetWindowTheme", "Ptr", Hwnd, "Str", Name, "Ptr", 0)
+
+    static Move(Ctrl, X, Y, W, H) => Ctrl.Move(Ui.S(X), Ui.S(Y), Ui.S(W), Ui.S(H))
+
+    ; Loads the Tabler icon font for this process only: from the exe resource when compiled, else from assets
+    static LoadIconFont() {
+        if (A_IsCompiled) {
+            if !(hRes := DllCall("FindResource", "Ptr", 0, "Str", "TABLERICONS", "Ptr", 10, "Ptr")) ; RT_RCDATA
+                return false
+            Size := DllCall("SizeofResource", "Ptr", 0, "Ptr", hRes, "UInt")
+            pData := DllCall("LockResource", "Ptr", DllCall("LoadResource", "Ptr", 0, "Ptr", hRes, "Ptr"), "Ptr")
+            return DllCall("gdi32\AddFontMemResourceEx", "Ptr", pData, "UInt", Size, "Ptr", 0, "UInt*", 0, "Ptr")
+        }
+        return DllCall("gdi32\AddFontResourceEx", "Str", A_ScriptDir "\assets\icons\tabler-icons-subset.ttf", "UInt", 0x10, "Ptr", 0) ; FR_PRIVATE
+    }
+
+    static Font(Name, Pt, Weight := 400) {
+        Key := Name "|" Pt "|" Weight
+        if !Ui.FontCache.Has(Key)
+            Ui.FontCache[Key] := DllCall("CreateFont", "Int", -Round(Pt * A_ScreenDPI / 72), "Int", 0, "Int", 0, "Int", 0
+                , "Int", Weight, "UInt", 0, "UInt", 0, "UInt", 0, "UInt", 1, "UInt", 0, "UInt", 0, "UInt", 5, "UInt", 0, "Str", Name, "Ptr")
+        return Ui.FontCache[Key]
+    }
+
+    ;## Window setup
+
+    ; Dark title bar, background and the subclass that routes NM_CUSTOMDRAW to Ui.Drawers.
+    ; A subclass callback runs immediately, unlike OnNotify, which AutoHotkey defers while the script is busy.
+    static Init(GuiObj) {
+        static Proc := CallbackCreate(ParentProc, , 6)
+        GuiObj.BackColor := Ui.C.Back
+        GuiObj.SetFont("s10 c" Ui.C.Text, Ui.FontName)
+        try DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", GuiObj.Hwnd, "Int", 20, "Int*", 1, "Int", 4) ; immersive dark mode
+        DllCall("comctl32\SetWindowSubclass", "Ptr", GuiObj.Hwnd, "Ptr", Proc, "UPtr", 10, "Ptr", 0)
+
+        ParentProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            if (uMsg = 0x4E && NumGet(lParam, 2 * A_PtrSize, "Int") = -12) { ; WM_NOTIFY, NM_CUSTOMDRAW
+                hCtrl := NumGet(lParam, 0, "Ptr")
+                if Ui.Drawers.Has(hCtrl) {
+                    try return Ui.Drawers[hCtrl].Call(hCtrl, lParam)
+                    return 0
+                }
+            }
+            return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+        }
+    }
+
+    ;## Painting
+
+    ; Paints a static control entirely with Fn(hdc, w, h, hwnd), double buffered
+    static Paint(Ctrl, Fn) {
+        static Proc := CallbackCreate(PaintProc, , 6)
+        Ui.Painters[Ctrl.Hwnd] := Fn
+        DllCall("comctl32\SetWindowSubclass", "Ptr", Ctrl.Hwnd, "Ptr", Proc, "UPtr", 11, "Ptr", 0)
+        return Ctrl
+
+        PaintProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            if (uMsg = 0x0F) { ; WM_PAINT
+                ps := Buffer(A_PtrSize = 8 ? 72 : 64)
+                hdc := DllCall("BeginPaint", "Ptr", hWnd, "Ptr", ps, "Ptr")
+                rc := Buffer(16)
+                DllCall("GetClientRect", "Ptr", hWnd, "Ptr", rc)
+                w := NumGet(rc, 8, "Int"), h := NumGet(rc, 12, "Int")
+                mdc := DllCall("CreateCompatibleDC", "Ptr", hdc, "Ptr")
+                bmp := DllCall("CreateCompatibleBitmap", "Ptr", hdc, "Int", w, "Int", h, "Ptr")
+                oBmp := DllCall("SelectObject", "Ptr", mdc, "Ptr", bmp, "Ptr")
+                try Ui.Painters[hWnd].Call(mdc, w, h, hWnd)
+                DllCall("BitBlt", "Ptr", hdc, "Int", 0, "Int", 0, "Int", w, "Int", h, "Ptr", mdc, "Int", 0, "Int", 0, "UInt", 0xCC0020)
+                DllCall("SelectObject", "Ptr", mdc, "Ptr", oBmp)
+                DllCall("DeleteObject", "Ptr", bmp), DllCall("DeleteDC", "Ptr", mdc)
+                DllCall("EndPaint", "Ptr", hWnd, "Ptr", ps)
+                return 0
+            }
+            if (uMsg = 0x14) ; WM_ERASEBKGND, painted in WM_PAINT
+                return 1
+            if (uMsg = 0x02) ; WM_DESTROY
+                Ui.Painters.Delete(hWnd)
+            return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+        }
+    }
+
+    static Fill(hdc, L, T, R, B, Hex) {
+        rc := Buffer(16)
+        NumPut("Int", L, "Int", T, "Int", R, "Int", B, rc)
+        hBrush := DllCall("CreateSolidBrush", "UInt", Ui.ColorRef(Hex), "Ptr")
+        DllCall("FillRect", "Ptr", hdc, "Ptr", rc, "Ptr", hBrush)
+        DllCall("DeleteObject", "Ptr", hBrush)
+    }
+
+    ; Rounded rectangle; Radius in pixels. Without BorderHex the border is the fill color
+    static RoundBox(hdc, L, T, R, B, Radius, FillHex, BorderHex := "") {
+        hBrush := DllCall("CreateSolidBrush", "UInt", Ui.ColorRef(FillHex), "Ptr")
+        hPen := DllCall("CreatePen", "Int", 0, "Int", 1, "UInt", Ui.ColorRef(BorderHex = "" ? FillHex : BorderHex), "Ptr")
+        oBrush := DllCall("SelectObject", "Ptr", hdc, "Ptr", hBrush, "Ptr")
+        oPen := DllCall("SelectObject", "Ptr", hdc, "Ptr", hPen, "Ptr")
+        DllCall("RoundRect", "Ptr", hdc, "Int", L, "Int", T, "Int", R, "Int", B, "Int", Radius * 2, "Int", Radius * 2)
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oBrush), DllCall("SelectObject", "Ptr", hdc, "Ptr", oPen)
+        DllCall("DeleteObject", "Ptr", hBrush), DllCall("DeleteObject", "Ptr", hPen)
+    }
+
+    ; Width of Str in 96-DPI units, in the UI font at Pt and Weight
+    static TextWidth(Str, Pt, Weight := 400) {
+        hdc := DllCall("GetDC", "Ptr", 0, "Ptr")
+        oFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", Ui.Font(Ui.FontName, Pt, Weight), "Ptr")
+        Size := Buffer(8, 0)
+        DllCall("GetTextExtentPoint32", "Ptr", hdc, "Str", Str, "Int", StrLen(Str), "Ptr", Size)
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oFont), DllCall("ReleaseDC", "Ptr", 0, "Ptr", hdc)
+        return NumGet(Size, 0, "Int") * 96 / A_ScreenDPI
+    }
+
+    ; Flags default: DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX
+    static Text(hdc, Str, L, T, R, B, Hex, hFont, Flags := 0x8824) {
+        rc := Buffer(16)
+        NumPut("Int", L, "Int", T, "Int", R, "Int", B, rc)
+        DllCall("SetBkMode", "Ptr", hdc, "Int", 1)
+        DllCall("SetTextColor", "Ptr", hdc, "UInt", Ui.ColorRef(Hex))
+        oFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", hFont, "Ptr")
+        DllCall("DrawText", "Ptr", hdc, "Str", Str, "Int", -1, "Ptr", rc, "UInt", Flags)
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oFont)
+    }
+
+    static Dot(hdc, Cx, Cy, Radius, Hex) => Ui.RoundBox(hdc, Cx - Radius, Cy - Radius, Cx + Radius, Cy + Radius, Radius, Hex)
+
+    ;## Controls
+
+    ; Text label. Bg must match whatever is behind it (window or card color)
+    static Label(G, Str, Hex := "", Bg := "", Pt := 10, Weight := 400, Opt := "") {
+        G.SetFont("s" Pt " w" Weight " c" (Hex = "" ? Ui.C.Text : Hex), Ui.FontName)
+        Ctrl := G.Add("Text", "+0x200 Background" (Bg = "" ? Ui.C.Back : Bg) " " Opt, Str) ; SS_CENTERIMAGE: vertically centered
+        G.SetFont("s10 w400 c" Ui.C.Text, Ui.FontName)
+        return Ctrl
+    }
+
+    ; Single icon glyph as a label. Painted with GDI because the compiled exe loads the icon font from
+    ; memory, which GDI can use by name but Gui.SetFont can't find
+    static Glyph(G, Icon, Bg := "", Hex := "", Pt := 13) {
+        Bg := Bg = "" ? Ui.C.Back : Bg, Hex := Hex = "" ? "CFCFCF" : Hex
+        Ctrl := G.Add("Text")
+        Ui.Paint(Ctrl, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg), Ui.Text(hdc, Icon, 0, 0, w, h, Hex, Ui.Font(Icons.Font, Pt), 0x25)))
+        return Ctrl
+    }
+
+    ; Card panel behind a row of settings; created first and kept at the bottom of the z-order
+    static Card(G, Bg := "") {
+        Bg := Bg = "" ? Ui.C.Back : Bg
+        Ctrl := G.Add("Text", "+0x4000000") ; WS_CLIPSIBLINGS so it never paints over the controls on it
+        Ctrl.Layer := "card"
+        Ui.Paint(Ctrl, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg), Ui.RoundBox(hdc, 0, 0, w, h, Ui.S(4), Ui.C.Card, Ui.C.CardBorder)))
+        return Ctrl
+    }
+
+    static ToBottom(Ctrl) => DllCall("SetWindowPos", "Ptr", Ctrl.Hwnd, "Ptr", 1, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x13) ; HWND_BOTTOM
+
+    ; Puts painted backgrounds under everything else: field frames above cards, cards at the bottom.
+    ; Call once after all controls of a window are created
+    static Stack(G) {
+        Frames := [], Cards := []
+        for Hwnd, Ctrl in G {
+            if Ctrl.HasProp("Layer")
+                (Ctrl.Layer = "card" ? Cards : Frames).Push(Ctrl)
+        }
+        for Ctrl in Frames
+            Ui.ToBottom(Ctrl)
+        for Ctrl in Cards
+            Ui.ToBottom(Ctrl)
+    }
+
+    ; Square icon button with a tooltip. Quiet buttons have no fill until hovered
+    static IconButton(G, Icon, Tip, OnClick, Quiet := false, Bg := "") {
+        Ctrl := G.Add("Button")
+        Ctrl.Spec := { Kind: "icon", Icon: Icon, Quiet: Quiet, Bg: Bg = "" ? Ui.C.Back : Bg }
+        Ui._Owner(Ctrl)
+        Ui.Tip(G, Ctrl, Tip)
+        if IsObject(OnClick)
+            Ctrl.OnEvent("Click", OnClick)
+        return Ctrl
+    }
+
+    ; Sidebar entry: icon and text, with the selection pill when Ctrl.Spec.Selected is true
+    static NavItem(G, Icon, Str, OnClick) {
+        Ctrl := G.Add("Button", , Str)
+        Ctrl.Spec := { Kind: "nav", Icon: Icon, Selected: false, Bg: Ui.C.Back }
+        Ui._Owner(Ctrl)
+        Ctrl.OnEvent("Click", OnClick)
+        return Ctrl
+    }
+
+    ; On/off switch. OnChange(Ctrl) is called after the value flips; Ctrl.Value is 1 or 0
+    static Toggle(G, Checked, OnChange, Bg := "") {
+        Ctrl := G.Add("CheckBox", "Checked" (Checked ? 1 : 0))
+        Ctrl.Spec := { Kind: "toggle", Bg: Bg = "" ? Ui.C.Card : Bg }
+        Ui._Owner(Ctrl)
+        Ctrl.OnEvent("Click", (c, *) => (c.Redraw(), OnChange(c)))
+        return Ctrl
+    }
+
+    ; Text field: a painted frame with a borderless edit inside. Use Ui.MoveField to place it
+    static Field(G, Value := "", OnChange := "", Bg := "") {
+        Bg := Bg = "" ? Ui.C.Card : Bg
+        Frame := G.Add("Text", "+0x4000000")
+        Frame.Layer := "frame"
+        Ui.Paint(Frame, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg)
+            , Ui.RoundBox(hdc, 0, 0, w, h, Ui.S(4), Ui.C.Field, Ui.C.FieldBorder)
+            , Ui.Fill(hdc, Ui.S(2), h - 1, w - Ui.S(2), h, Ui.C.FieldLine)))
+        Ed := G.Add("Edit", "-E0x200 -Wrap r1 Background" Ui.C.Field, Value)
+        Ui.Theme(Ed.Hwnd, "DarkMode_Explorer")
+        Ed.Frame := Frame
+        if IsObject(OnChange)
+            Ed.OnEvent("Change", OnChange)
+        return Ed
+    }
+
+    static MoveField(Ed, X, Y, W, H := 32) {
+        Ui.Move(Ed.Frame, X, Y, W, H)
+        Ui.Move(Ed, X + 9, Y + (H - 20) / 2, W - 18, 20)
+        Ed.Frame.Redraw()
+    }
+
+    ; Color swatch; Ctrl.Color holds the RRGGBB value ("" draws an empty swatch)
+    static Swatch(G, Hex, OnClick := "", Bg := "") {
+        Bg := Bg = "" ? Ui.C.Card : Bg
+        Ctrl := G.Add("Text", "+0x100") ; SS_NOTIFY for clicks
+        Ctrl.Color := Hex
+        Ui.Paint(Ctrl, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg)
+            , Ctrl.Color = "" ? Ui.RoundBox(hdc, 0, 0, w, h, Ui.S(4), Ui.C.Field, Ui.C.FieldLine)
+                              : Ui.RoundBox(hdc, 0, 0, w, h, Ui.S(4), Ctrl.Color, "555555")))
+        if IsObject(OnClick)
+            Ctrl.OnEvent("Click", OnClick)
+        return Ctrl
+    }
+
+    static _Owner(Ctrl) {
+        Ui.Theme(Ctrl.Hwnd, "DarkMode_Explorer") ; keeps hot/pressed states reported
+        Ui.Drawers[Ctrl.Hwnd] := ObjBindMethod(Ui, "_DrawOwned", Ctrl)
+    }
+
+    static _DrawOwned(Ctrl, hCtrl, lParam) {
+        if (NumGet(lParam, 3 * A_PtrSize, "UInt") != 1) ; CDDS_PREPAINT
+            return 0
+        hdc := NumGet(lParam, 4 * A_PtrSize, "Ptr")
+        L := NumGet(lParam, 5 * A_PtrSize, "Int"), T := NumGet(lParam, 5 * A_PtrSize + 4, "Int")
+        R := NumGet(lParam, 5 * A_PtrSize + 8, "Int"), B := NumGet(lParam, 5 * A_PtrSize + 12, "Int")
+        St := NumGet(lParam, 6 * A_PtrSize + 16, "UInt")
+        Hot := St & 0x40, Pressed := St & 0x1, Disabled := St & 0x4, KeyFocus := (St & 0x10) && (St & 0x200)
+        Sp := Ctrl.Spec, Rad := Ui.S(4)
+        Ui.Fill(hdc, L, T, R, B, Sp.Bg)
+
+        switch Sp.Kind {
+            case "icon":
+                if (!Sp.Quiet || Hot || Pressed)
+                    Ui.RoundBox(hdc, L, T, R, B, Rad, Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field, Sp.Quiet ? "" : Ui.C.FieldBorder)
+                if KeyFocus
+                    Ui.RoundBox(hdc, L, T, R, B, Rad, Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field, Ui.C.Accent)
+                Ui.Text(hdc, Sp.Icon, L, T, R, B, Disabled ? Ui.C.Disabled : "E8E8E8", Ui.Font(Icons.Font, 12), 0x25) ; centered
+            case "nav":
+                if (Sp.Selected || Hot)
+                    Ui.RoundBox(hdc, L, T, R, B, Rad, Sp.Selected ? Ui.C.NavSel : Ui.C.NavHot)
+                if (Sp.Selected)
+                    Ui.RoundBox(hdc, L, T + (B - T) // 2 - Ui.S(8), L + Ui.S(3), T + (B - T) // 2 + Ui.S(8), Ui.S(2), Ui.C.Accent)
+                Ui.Text(hdc, Sp.Icon, L + Ui.S(12), T, L + Ui.S(36), B, "CFCFCF", Ui.Font(Icons.Font, 13), 0x25)
+                Ui.Text(hdc, Ctrl.Text, L + Ui.S(46), T, R - Ui.S(8), B, Ui.C.Text, Ui.Font(Ui.FontName, 10))
+                if KeyFocus
+                    Ui.RoundBox(hdc, L, T, L + 1, B, 0, Ui.C.Accent)
+            case "toggle":
+                On := SendMessage(0xF0, 0, 0, Ctrl) = 1 ; BM_GETCHECK
+                W := Ui.S(40), H := Ui.S(20), X := L, Y := T + (B - T - H) // 2, K := Ui.S(12)
+                if Disabled
+                    Ui.RoundBox(hdc, X, Y, X + W, Y + H, H // 2, Sp.Bg, Ui.C.Disabled)
+                else if On
+                    Ui.RoundBox(hdc, X, Y, X + W, Y + H, H // 2, Ui.C.Accent)
+                else
+                    Ui.RoundBox(hdc, X, Y, X + W, Y + H, H // 2, Sp.Bg, Ui.C.Text2)
+                Kx := On ? X + W - Ui.S(4) - K : X + Ui.S(4)
+                Ui.Dot(hdc, Kx + K // 2, Y + H // 2, (Hot ? K + Ui.S(2) : K) // 2, Disabled ? Ui.C.Disabled : On ? "000000" : "D0D0D0")
+                if KeyFocus
+                    Ui.RoundBox(hdc, X - 2, Y - 2, X + W + 2, Y + 1 - 2, 0, Ui.C.Accent)
+        }
+        return 4 ; CDRF_SKIPDEFAULT
+    }
+
+    ; Tooltip for a control, shared tooltip window per GUI
+    static Tip(G, Ctrl, Str) {
+        if !Ui.Tips.Has(G.Hwnd) {
+            tt := DllCall("CreateWindowEx", "UInt", 0x8, "Str", "tooltips_class32", "Ptr", 0, "UInt", 0x80000003
+                , "Int", 0x80000000, "Int", 0x80000000, "Int", 0x80000000, "Int", 0x80000000, "Ptr", G.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", 0, "Ptr")
+            Ui.Theme(tt, "DarkMode_Explorer")
+            Ui.Tips[G.Hwnd] := tt
+        }
+        Size := A_PtrSize = 8 ? 72 : 48
+        ti := Buffer(Size, 0)
+        Txt := Buffer(StrPut(Str) * 2)
+        StrPut(Str, Txt)
+        Ui.TipTexts.Push(Txt)
+        NumPut("UInt", Size, ti, 0), NumPut("UInt", 0x11, ti, 4) ; TTF_IDISHWND | TTF_SUBCLASS
+        NumPut("Ptr", G.Hwnd, ti, 8), NumPut("Ptr", Ctrl.Hwnd, ti, 8 + A_PtrSize)
+        NumPut("Ptr", Txt.Ptr, ti, A_PtrSize = 8 ? 48 : 36)
+        DllCall("SendMessage", "Ptr", Ui.Tips[G.Hwnd], "UInt", 0x432, "Ptr", 0, "Ptr", ti) ; TTM_ADDTOOLW
+    }
+
+    ;## Dialogs
+
+    ; Windows color picker. Returns RRGGBB, or "" when cancelled
+    static PickColor(Owner, Hex) {
+        static Custom := Buffer(64, 0)
+        cc := Buffer(A_PtrSize = 8 ? 72 : 36, 0)
+        NumPut("UInt", cc.Size, cc, 0)
+        NumPut("Ptr", Owner, cc, A_PtrSize)
+        NumPut("UInt", Ui.ColorRef(Hex = "" ? "FFFFFF" : Hex), cc, 3 * A_PtrSize)
+        NumPut("Ptr", Custom.Ptr, cc, 4 * A_PtrSize)
+        NumPut("UInt", 0x3, cc, 5 * A_PtrSize) ; CC_RGBINIT | CC_FULLOPEN
+        if !DllCall("comdlg32\ChooseColorW", "Ptr", cc)
+            return ""
+        c := NumGet(cc, 3 * A_PtrSize, "UInt")
+        return Format("{:02x}{:02x}{:02x}", c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF)
+    }
+
+    ; Waits for the next key (with modifiers) or XButton1/XButton2/MButton and calls OnDone(hotkey).
+    ; Escape cancels with OnDone(""); nothing pressed within 6 seconds also cancels
+    static RecordHotkey(OnDone) {
+        static Mouse := ["XButton1", "XButton2", "MButton"]
+        ih := InputHook("L0 T6")
+        ih.KeyOpt("{All}", "E")
+        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        Finished := false
+        for b in Mouse
+            Hotkey("*" b, MouseHit, "On")
+        ih.OnEnd := (h) => Finish(h.EndReason = "EndKey" && h.EndKey != "Escape" ? Mods() h.EndKey : "")
+        ih.Start()
+
+        MouseHit(ThisHotkey) {
+            Finish(Mods() SubStr(ThisHotkey, 2))
+            ih.Stop()
+        }
+        Mods() => (GetKeyState("Ctrl") ? "^" : "") (GetKeyState("Alt") ? "!" : "") (GetKeyState("Shift") ? "+" : "") (GetKeyState("LWin") || GetKeyState("RWin") ? "#" : "")
+        Finish(Key) {
+            if Finished
+                return
+            Finished := true
+            for b in Mouse
+                try Hotkey("*" b, "Off")
+            OnDone(Key)
+        }
+    }
+}

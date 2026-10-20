@@ -15,5 +15,11 @@ Third-party components included in Lib/:
   json.ahk      - by thqby and HotKeyIt (based on HotKeyIt/Yaml),
                   modified by g0nzo83
 
+Icons in assets/icons/tabler-icons-subset.ttf:
+  Tabler Icons (https://tabler.io/icons), MIT License,
+  Copyright (c) 2020-2026 Pawel Kuna. Full license text in
+  assets/icons/LICENSE-tabler-icons.txt. The font is a subset of the
+  @tabler/icons-webfont 3.48.0 package made by assets/icons/make_icon_font.py.
+
 EVE Online and all related names are trademarks of CCP hf. EVE-ALT Preview
 is not affiliated with or endorsed by CCP hf.

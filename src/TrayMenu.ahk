@@ -20,6 +20,7 @@ Class TrayMenu extends Settings_Gui {
         TrayMenu.Delete() ; Delete the Default TrayMenu Items
 
         TrayMenu.Add("Open", MenuHandler)
+        TrayMenu.Add("Settings (new, preview)", (*) => SettingsWindow.Open(This))
         TrayMenu.Add() ; Seperator
         TrayMenu.Add("Profiles", Profiles_Submenu)
         TrayMenu.Add() ; Seperator

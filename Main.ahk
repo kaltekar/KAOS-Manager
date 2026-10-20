@@ -8,6 +8,11 @@
 #Include <../src/TrayMenu>
 #Include <../src/Propertys>
 #Include <../src/Settings_Gui>
+#Include <../src/ui/Icons>
+#Include <../src/ui/Ui>
+#Include <../src/ui/CharacterStore>
+#Include <../src/ui/SettingsWindow>
+#Include <../src/ui/pages/CharactersPage>
 
 #SingleInstance Force
 Persistent
@@ -49,6 +54,7 @@ TODO #########################
 ;@Ahk2Exe-AddResource icon-suspend.ico, 208  ; Replaces 'S on red'
 
 ;@Ahk2Exe-SetMainIcon icon.ico
+;@Ahk2Exe-AddResource assets\icons\tabler-icons-subset.ttf, TABLERICONS
 
 if !(A_IsCompiled)
     TraySetIcon("icon.ico",,true)
@@ -58,6 +64,7 @@ A_IconTip := APP_NAME " - " APP_SUBTITLE
 OnError(Error_Handler)
 
 Settings_Gui.EnableDarkMenus()
+Ui.LoadIconFont()
 Call := Main_Class()
 
 
