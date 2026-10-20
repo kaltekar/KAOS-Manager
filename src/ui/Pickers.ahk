@@ -1,4 +1,4 @@
-; Dark font and color pickers for the settings window, in place of the light Windows dialogs
+﻿; Dark font and color pickers for the settings window, in place of the light Windows dialogs
 class Pickers {
     ;## Shared dialog parts
 
