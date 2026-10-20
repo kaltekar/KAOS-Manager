@@ -159,6 +159,8 @@ class AboutPage extends SettingsPage {
         this.RFork := SettingsRow(this, Icons.git_fork, "An independent fork of EVE-X Preview by g0nzo83", "EVE-X Preview follows the approach of EVE-O Preview")
         this.RLicense := SettingsRow(this, Icons.license, "MIT License", "Icons by Tabler Icons (MIT, Paweł Kuna). See LICENSE and NOTICE for details.")
         r := this.RFile := SettingsRow(this, Icons.folder, "Settings file", " ")
+        r2 := this.RProfiles := SettingsRow(this, Icons.folder_open, "Profiles folder", " ")
+        r2.Add(Ui.IconButton(G, Icons.folder_open, "Open the profiles folder", (*) => Run('explorer.exe "' this.ProfilesPath() '"'), true, Ui.C.Card), 32, 32)
         r.Add(Ui.IconButton(G, Icons.folder_open, "Show the settings file in File Explorer", (*) => Run('explorer.exe /select,"' this.SettingsPath() '"'), true, Ui.C.Card), 32, 32)
     }
 
@@ -168,7 +170,14 @@ class AboutPage extends SettingsPage {
         return A_WorkingDir "\" SETTINGS_FILE
     }
 
+    ProfilesPath() {
+        Loop Files, PROFILES_DIR, "D"
+            return A_LoopFileFullPath
+        return A_WorkingDir "\" PROFILES_DIR
+    }
+
     Refresh() {
+        this.RProfiles.Sub.Text := this.ProfilesPath() "  (one file per profile)"
         this.RFile.Sub.Text := this.SettingsPath()
     }
 
@@ -180,7 +189,8 @@ class AboutPage extends SettingsPage {
         y := Y + 96
         y := this.RFork.Layout(X, y, W) + 4
         y := this.RLicense.Layout(X, y, W) + 4
-        return this.RFile.Layout(X, y, W)
+        y := this.RFile.Layout(X, y, W) + 4
+        return this.RProfiles.Layout(X, y, W)
     }
 }
 

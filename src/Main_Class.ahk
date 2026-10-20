@@ -730,8 +730,7 @@ Class Main_Class extends ThumbWindow {
     }
 
     SaveJsonToFile() {
-        FileDelete(SETTINGS_FILE)
-        FileAppend(JSON.Dump(This._JSON, , "    "), SETTINGS_FILE)
+        SettingsStore.Save(This._JSON)
     }
 }
 

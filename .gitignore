@@ -3,6 +3,8 @@
 
 # User settings created at runtime
 EVE-ALT-Preview*.json
+EVE-ALT-Preview.json.*
+profiles/
 EVE-X-Preview.json
 
 __pycache__/

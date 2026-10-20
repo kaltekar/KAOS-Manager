@@ -7,6 +7,7 @@
 #Include <../src/ThumbWindow>
 #Include <../src/TrayMenu>
 #Include <../src/Propertys>
+#Include <../src/SettingsStore>
 #Include <../src/ui/Icons>
 #Include <../src/ui/Ui>
 #Include <../src/ui/CharacterStore>
@@ -32,12 +33,14 @@ A_MaxHotKeysPerInterval := 10000
 ; Application identity
 APP_NAME := "EVE-ALT Preview"
 APP_SUBTITLE := "Alt Locator Tool"
-APP_VERSION := "1.3.0"
+APP_VERSION := "1.4.0"
 ;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 SETTINGS_WINDOW_TITLE := APP_NAME " - Settings"
 SETTINGS_FILE := "EVE-ALT-Preview.json"
 ; Settings file used by EVE-X Preview, copied to SETTINGS_FILE on first start
 LEGACY_SETTINGS_FILE := "EVE-X-Preview.json"
+; Folder next to SETTINGS_FILE with one file per profile
+PROFILES_DIR := "profiles"
 
 /*
 TODO #########################
@@ -71,47 +74,14 @@ Call := Main_Class()
 
 
 
-Load_JSON() {
-    DJSON := JSON.Load(default_JSON)
-    ; Carry over settings from an existing EVE-X Preview install; the old file is left as a backup
-    if (!FileExist(SETTINGS_FILE) && FileExist(LEGACY_SETTINGS_FILE))
-        FileCopy(LEGACY_SETTINGS_FILE, SETTINGS_FILE)
-    if !(FileExist(SETTINGS_FILE)) {
-        FileAppend(JSON.Dump(DJSON,,"    " ), SETTINGS_FILE)
-        _JSON :=  JSON.Load(FileRead(SETTINGS_FILE))
-        return _JSON
-    }
-    else {
-        Try {
-            if (FileExist(SETTINGS_FILE)) {
-                ;if needed because of Backward combativity from the alpha versions 
-                MergeJson()
-            }
-            _JSON := JsonMergeNoOverwrite(
-                                            DJSON,
-                                            JSON.Load(FileRead(SETTINGS_FILE))
-                                        )
-            FileDelete(SETTINGS_FILE)   
-            FileAppend(JSON.Dump(_JSON,,"    " ), SETTINGS_FILE)
-        }
-        catch as e  {
-            value := MsgBox("The settings file is corrupted. Do you want to create a new one?",,"OKCancel")
-            if (value = "Cancel") 
-                ExitApp()
-
-            FileDelete(SETTINGS_FILE)
-            FileAppend(JSON.Dump(DJSON,, "    "), SETTINGS_FILE)
-            _JSON :=  JSON.Load(FileRead(SETTINGS_FILE))
-        }
-    }
-    return _JSON
-}
+Load_JSON() => SettingsStore.Load()
 
 ;Compare the User json wit the default Json to check if any key changed for possible future updates.
+; Lists are left as they are: merging them by position would mix the defaults' example entries into the user's lists
 JsonMergeNoOverwrite(obj1, obj2) {
     for key, value in obj1 {
         if (obj2.Has(key)) {
-            if (IsObject(value) && IsObject(obj2[key]))
+            if (value is Map && obj2[key] is Map)
                 obj2[key] := JsonMergeNoOverwrite(value, obj2[key])
         } else {
             obj2[key] := value

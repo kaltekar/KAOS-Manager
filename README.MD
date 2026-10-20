@@ -34,7 +34,7 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 
 1. Build `EVE-ALT-Preview.exe` (see [Building](#building)) or run from source.
 2. Put `EVE-ALT-Preview.exe` in its own folder, for example on the desktop or in Documents. Do not use the Program Files folders, because the tool writes its settings file next to itself.
-3. Start `EVE-ALT-Preview.exe`. It creates `EVE-ALT-Preview.json` in the same folder. This file holds all your settings and must stay next to the exe.
+3. Start `EVE-ALT-Preview.exe`. It creates `EVE-ALT-Preview.json` (app-wide settings) and a `profiles` folder with one file per profile in the same folder. Keep both next to the exe. To back up or share a profile, copy its file from `profiles`.
 4. A tray icon appears in the bottom right of the taskbar. Right-click it to reach the menu.
 5. Choose "Open" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
 6. Add your characters under Characters and adjust the other sections as you like. Changes are saved as you make them.
@@ -44,6 +44,10 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 ### Upgrading from EVE-X Preview
 
 If there is an `EVE-X-Preview.json` in the folder and no `EVE-ALT-Preview.json` yet, EVE-ALT Preview copies it to `EVE-ALT-Preview.json` on first start, so your profiles, hotkeys and positions carry over. The original `EVE-X-Preview.json` is left untouched as a backup.
+
+Settings from before profiles had their own files (everything in `EVE-ALT-Preview.json`) are split automatically on first start; the original file is kept as `EVE-ALT-Preview.json.bak`.
+
+If a profile file can't be read, EVE-ALT Preview says so, skips it and leaves the file unchanged, so it can be repaired or restored from a backup. Settings files are written through a temporary file, so an interrupted save doesn't leave a damaged file behind.
 
 ## Run from source
 
@@ -180,7 +184,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 
 #### About
 
-Version, credits and license, and the location of the settings file.
+Version, credits and license, and the location of the settings file and profiles folder.
 
 ### Hotkeys - explanation
 
@@ -206,7 +210,8 @@ Hotkeys use AutoHotkey syntax. For details see [Hotkey Modifier Symbols](https:/
 | `src/ui/Ui.ahk` | Native UI toolkit: Windows 11 dark colors, painted and custom-drawn controls, dark lists, tooltips, color picker, hotkey recording |
 | `src/ui/CharacterStore.ahk` | Joins the per-character settings lists into one record per character and writes them back |
 | `src/ui/Icons.ahk` | Tabler icon code points (generated) |
-| `src/Propertys.ahk` | Settings properties backed by the JSON file, profile management |
+| `src/Propertys.ahk` | Settings properties backed by the in-memory settings |
+| `src/SettingsStore.ahk` | Loading and saving: app-wide settings in `EVE-ALT-Preview.json`, one file per profile in `profiles\`, migration from the single-file format |
 | `Lib/LiveThumb.ahk` | Windows DWM live thumbnail wrapper |
 | `Lib/json.ahk` | JSON parser/serializer |
 | `Lib/DefaultJSON.ahk` | Default settings |

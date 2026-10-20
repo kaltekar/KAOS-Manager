@@ -179,7 +179,7 @@ class SettingsWindow {
             MsgBox("A profile name can't contain any of these characters: \ / : * ? `" < > |", "New profile", "Icon!")
             return
         }
-        if this.App._JSON["_Profiles"].Has(Name) {
+        if SettingsStore.NameTaken(this.App._JSON["_Profiles"], Name) {
             MsgBox("A profile named " Name " already exists.", "New profile", "Icon!")
             return
         }
