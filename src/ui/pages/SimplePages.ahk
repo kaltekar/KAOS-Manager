@@ -56,15 +56,18 @@ class ClientBehaviorPage extends SettingsPage {
 ; Hotkeys and scope: when hotkeys work, and the hotkey that suspends them
 class HotkeysScopePage extends SettingsPage {
     Build() {
-        G := this.G
-        this.AddHeader(true)
+        G := this.G, this.ProfileScoped := true
+        this.AddHeader()
+        this.Notice := Ui.Label(G, "The Default profile is a template and can't be changed. Create or copy a profile to edit the hotkey scope.", Ui.C.Text2, , 10)
         r := this.RScope := SettingsRow(this, Icons.world, "Hotkeys work", "Everywhere, or only while an EVE client is in front")
         this.Scope := r.Add(G.Add("DDL", "Background" Ui.C.Field, ["Everywhere", "Only while an EVE client is in front"]), 260, 30)
         Ui.DarkDDL(this.Scope)
         this.Scope.OnEvent("Change", (c, *) => this.Set("Global_Hotkeys", c.Value = 1 ? 1 : 0))
         this.Loaders.Push(() => this.Put(this.Scope, this.App.Global_Hotkeys ? 1 : 2))
+        this.Bound.Push(this.Scope)
 
         r := this.RSuspend := SettingsRow(this, Icons.player_pause, "Suspend hotkeys", "Turns all EVE-ALT hotkeys off and back on")
+        r.Add(Ui.Badge(G, "all profiles", Ui.C.Card), 80, 20)
         r.Add(Ui.IconButton(G, Icons.x, "Clear", (*) => this.SetSuspend(""), true, Ui.C.Card), 32, 32)
         r.Add(Ui.IconButton(G, Icons.player_record, "Record a hotkey: press the key or mouse button", (*) => this.RecordSuspend(), false, Ui.C.Card), 32, 32)
         this.SuspendField := r.Add(Ui.Field(G, "", (e, *) => this.Set("Suspend_Hotkeys_Hotkey", Trim(e.Value))), 170, 32)
@@ -86,8 +89,15 @@ class HotkeysScopePage extends SettingsPage {
         Ui.RecordHotkey((k) => this.SetSuspend(k = "" ? Old : k))
     }
 
+    Refresh() {
+        super.Refresh()
+        this.Notice.Visible := this.IsDefaultProfile
+    }
+
     Layout(X, Y, W, H) {
         y := this.LayoutHeader(X, Y, W)
+        if this.IsDefaultProfile
+            Ui.Move(this.Notice, X, y - 10, W, 24), y += 22
         y := this.RScope.Layout(X, y, W) + 4
         y := this.RSuspend.Layout(X, y, W) + 12
         return this.RHelp.Layout(X, y, W)
@@ -97,7 +107,9 @@ class HotkeysScopePage extends SettingsPage {
 ; Thumbnail layout: where new thumbnails appear, minimum size, snapping and background color
 class ThumbnailLayoutPage extends SettingsPage {
     Build() {
-        this.AddHeader(true)
+        this.ProfileScoped := true
+        this.AddHeader()
+        this.Notice := Ui.Label(this.G, "The Default profile is a template and can't be changed. Create or copy a profile to edit the thumbnail layout.", Ui.C.Text2, , 10)
         r := this.RNew := SettingsRow(this, Icons.square_plus, "New thumbnails", "Position and size of a thumbnail before you've saved one for it")
         for Key in ["height", "width", "y", "x"] {
             this.BindNumber(r, ["ThumbnailStartLocation", Key], 60, false, Key = "x" || Key = "y" ? -100000 : 1)
@@ -116,8 +128,15 @@ class ThumbnailLayoutPage extends SettingsPage {
         this.BindColor(r, "ThumbnailBackgroundColor")
     }
 
+    Refresh() {
+        super.Refresh()
+        this.Notice.Visible := this.IsDefaultProfile
+    }
+
     Layout(X, Y, W, H) {
         y := this.LayoutHeader(X, Y, W)
+        if this.IsDefaultProfile
+            Ui.Move(this.Notice, X, y - 10, W, 24), y += 22
         y := this.RNew.Layout(X, y, W) + 4
         y := this.RMin.Layout(X, y, W) + 4
         y := this.RSnap.Layout(X, y, W) + 4
@@ -128,10 +147,18 @@ class ThumbnailLayoutPage extends SettingsPage {
 ; Performance: options that trade features for lower CPU and GPU use
 class PerformancePage extends SettingsPage {
     Build() {
-        this.AddHeader(true)
+        this.ProfileScoped := true
+        this.AddHeader()
+        this.Notice := Ui.Label(this.G, "The Default profile is a template and can't be changed. Create or copy a profile to edit performance options. The tray menu item still pauses live previews.", Ui.C.Text2, , 10)
         r := this.RPause := SettingsRow(this, Icons.player_pause, "Pause live previews", "Thumbnails stay clickable but stop showing the live client view. Saves about 0.5% GPU.")
         this.Pause := r.Add(Ui.Toggle(this.G, 0, (c) => this.SetPaused(c.Value)), 40, 20)
         this.Loaders.Push(() => this.Put(this.Pause, this.App.PauseLivePreviews ? 1 : 0))
+        this.Bound.Push(this.Pause)
+    }
+
+    Refresh() {
+        super.Refresh()
+        this.Notice.Visible := this.IsDefaultProfile
     }
 
     ; Uses the same toggle as the tray menu item, so live previews pause right away
@@ -143,6 +170,8 @@ class PerformancePage extends SettingsPage {
 
     Layout(X, Y, W, H) {
         y := this.LayoutHeader(X, Y, W)
+        if this.IsDefaultProfile
+            Ui.Move(this.Notice, X, y - 10, W, 24), y += 22
         return this.RPause.Layout(X, y, W)
     }
 }

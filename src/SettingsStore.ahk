@@ -63,12 +63,7 @@ class SettingsStore {
         if (FileExist(SETTINGS_FILE) && !FromSingleFile)
             SettingsStore.Written[""] := JSON.Dump(Map("global_Settings", Data["global_Settings"]), , "    ")
         JsonMergeNoOverwrite(Defaults["global_Settings"], Data["global_Settings"])
-        ; The minimize delay used to be app-wide: profiles without their own start with that value
-        OldDelay := Data["global_Settings"].Get("Minimize_Delay", "")
-        if (OldDelay != "")
-            for Name, p in Profiles
-                if (p.Has("Client Settings") && !p["Client Settings"].Has("Minimize_Delay"))
-                    p["Client Settings"]["Minimize_Delay"] := OldDelay
+        SettingsStore.MoveToProfiles(Data["global_Settings"], Profiles, Unreadable.Length = 0)
         Template := Defaults["_Profiles"]["Default"]
         if !Profiles.Has("Default")
             Profiles["Default"] := SettingsStore.Copy(Template)
@@ -80,6 +75,36 @@ class SettingsStore {
 
         SettingsStore.Save(Data)
         return Data
+    }
+
+    ; Settings that used to be app-wide, with the profile section they moved to
+    static Moved := [
+        ["Minimize_Delay", "Client Settings"],
+        ["PauseLivePreviews", "Thumbnail Settings"],
+        ["ThumbnailStartLocation", "Thumbnail Settings"],
+        ["ThumbnailBackgroundColor", "Thumbnail Settings"],
+        ["ThumbnailSnap", "Thumbnail Settings"],
+        ["ThumbnailSnap_Distance", "Thumbnail Settings"],
+        ["ThumbnailMinimumSize", "Thumbnail Settings"],
+        ["Global_Hotkeys", "Hotkey Settings"]
+    ]
+
+    ; Gives every profile without its own value the old app-wide one, so nothing changes on update. The
+    ; app-wide values are then dropped, unless a profile file couldn't be read and may still need them
+    static MoveToProfiles(AppWide, Profiles, Drop) {
+        for m in SettingsStore.Moved {
+            Key := m[1], Sec := m[2]
+            if !AppWide.Has(Key)
+                continue
+            for Name, p in Profiles {
+                if !p.Has(Sec)
+                    p[Sec] := Map()
+                if !p[Sec].Has(Key)
+                    p[Sec][Key] := IsObject(AppWide[Key]) ? SettingsStore.Copy(AppWide[Key]) : AppWide[Key]
+            }
+            if Drop
+                AppWide.Delete(Key)
+        }
     }
 
     ; Writes the main file and every profile file whose content changed, and deletes the files of

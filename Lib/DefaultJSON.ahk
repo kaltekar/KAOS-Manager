@@ -3,23 +3,7 @@
 {
     "global_Settings": {
         "Suspend_Hotkeys_Hotkey": "",
-        "Global_Hotkeys": 1,
-        "LastUsedProfile": "Default",
-        "Minimize_Delay": 100,
-        "PauseLivePreviews": false,
-        "ThumbnailStartLocation": {
-            "x": 20,
-            "y": 20,
-            "width": 250,
-            "height": 140
-        },
-        "ThumbnailBackgroundColor":"#57504E",
-        "ThumbnailSnap": true,
-        "ThumbnailSnap_Distance": 20,
-        "ThumbnailMinimumSize": {
-            "width": 50,
-            "height": 50
-        }
+        "LastUsedProfile": "Default"
     },
     "_Profiles": {
         "Default": {
@@ -52,7 +36,24 @@
                 "ShowThumbnailsAlwaysOnTop": true,
                 "ShowAllColoredBorders":0,
                 "InactiveClientBorderthickness": 2,
-                "InactiveClientBorderColor": "#8A8A8A"
+                "InactiveClientBorderColor": "#8A8A8A",
+                "PauseLivePreviews": false,
+                "ThumbnailStartLocation": {
+                    "x": 20,
+                    "y": 20,
+                    "width": 250,
+                    "height": 140
+                },
+                "ThumbnailBackgroundColor":"#57504E",
+                "ThumbnailSnap": true,
+                "ThumbnailSnap_Distance": 20,
+                "ThumbnailMinimumSize": {
+                    "width": 50,
+                    "height": 50
+                }
+            },
+            "Hotkey Settings": {
+                "Global_Hotkeys": 1
             },
             "Hotkeys":[
                 {"Example Name1":"1"},

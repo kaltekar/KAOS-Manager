@@ -9,11 +9,10 @@ class SettingsWindow {
         ["This profile"],
         [CharactersPage, "users", "Characters"],
         [HotkeyGroupsPage, "arrows_shuffle", "Hotkey groups"],
-        [ThumbnailsPage, "photo", "Thumbnails"],
-        [ClientBehaviorPage, "app_window", "Client behavior"],
-        ["All profiles"],
         [HotkeysScopePage, "keyboard", "Hotkeys and scope"],
+        [ThumbnailsPage, "photo", "Thumbnails"],
         [ThumbnailLayoutPage, "layout_dashboard", "Thumbnail layout"],
+        [ClientBehaviorPage, "app_window", "Client behavior"],
         [PerformancePage, "gauge", "Performance"],
         [""],
         [AboutPage, "info_circle", "About"]

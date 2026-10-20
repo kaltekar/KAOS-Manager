@@ -32,15 +32,15 @@ class Propertys extends TrayMenu {
 
 
     ;######################
-    ;## global Settings
+    ;## Thumbnail layout, live previews and hotkey scope: per profile since 1.4.0 (app-wide before;
+    ;## SettingsStore gives older profiles the old app-wide values)
     ThumbnailStartLocation[key] {
-        get => This._JSON["global_Settings"]["ThumbnailStartLocation"][key]
-        set => This._JSON["global_Settings"]["ThumbnailStartLocation"][key] := value
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailStartLocation"][key]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailStartLocation"][key] := value
 
 
     }
 
-    ; Per profile ("Client Settings"); profiles saved before it moved got the old app-wide value on load
     Minimizeclients_Delay {
         get => This._JSON["_Profiles"][This.LastUsedProfile]["Client Settings"]["Minimize_Delay"]
         set => This._JSON["_Profiles"][This.LastUsedProfile]["Client Settings"]["Minimize_Delay"] := (value < 50 ? 50 : value)
@@ -52,34 +52,34 @@ class Propertys extends TrayMenu {
     }
 
     ThumbnailBackgroundColor {
-        get => convertToHex(This._JSON["global_Settings"]["ThumbnailBackgroundColor"])
-        set => This._JSON["global_Settings"]["ThumbnailBackgroundColor"] := convertToHex(value)
+        get => convertToHex(This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailBackgroundColor"])
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailBackgroundColor"] := convertToHex(value)
     }
 
     ThumbnailSnap[*] {
-        get => This._JSON["global_Settings"]["ThumbnailSnap"]
-        set => This._JSON["global_Settings"]["ThumbnailSnap"] := Value
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailSnap"]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailSnap"] := Value
     }
 
     PauseLivePreviews {
-        get => This._JSON["global_Settings"]["PauseLivePreviews"]
-        set => This._JSON["global_Settings"]["PauseLivePreviews"] := value
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["PauseLivePreviews"]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["PauseLivePreviews"] := value
     }
 
     Global_Hotkeys {
-        get => This._JSON["global_Settings"]["Global_Hotkeys"]
-        set => This._JSON["global_Settings"]["Global_Hotkeys"] := value
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Hotkey Settings"]["Global_Hotkeys"]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Hotkey Settings"]["Global_Hotkeys"] := value
     }
 
     ThumbnailSnap_Distance {
-        get => This._JSON["global_Settings"]["ThumbnailSnap_Distance"]
-        set => This._JSON["global_Settings"]["ThumbnailSnap_Distance"] := (value ? value : "20")
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailSnap_Distance"]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailSnap_Distance"] := (value ? value : "20")
     }
 
 
     ThumbnailMinimumSize[key] {
-        get => This._JSON["global_Settings"]["ThumbnailMinimumSize"][key]
-        set => This._JSON["global_Settings"]["ThumbnailMinimumSize"][key] := value
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailMinimumSize"][key]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailMinimumSize"][key] := value
     }
 
 

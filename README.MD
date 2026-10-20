@@ -98,7 +98,7 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 | Profiles | Switches to another profile (the tool reloads with that profile) |
 | Settings | Opens the settings window (also a double-click on the tray icon) |
 | Suspend Hotkeys | Deactivates the hotkeys |
-| Pause Live Previews | Toggles on/off. Stops drawing the live view of the clients in the thumbnails; the thumbnails keep their names and borders and can still be clicked to switch clients. The setting is saved and applies to all profiles |
+| Pause Live Previews | Toggles on/off. Stops drawing the live view of the clients in the thumbnails; the thumbnails keep their names and borders and can still be clicked to switch clients. The setting is saved per profile |
 | Close all EVE Clients | Closes all open EVE windows |
 | Restore Client Positions | Toggles on/off. <br> When on, the previously saved client positions are restored automatically |
 | Save Client Positions | Saves the current position of all EVE clients so that Restore Client Positions can restore them. <br> Positions are not saved automatically; save again after moving a client |
@@ -108,7 +108,7 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 
 ### Settings window
 
-The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Switching to another profile, or creating, copying or deleting one, loads it right away: EVE-ALT restarts and reopens the settings window on the same section. Sections under "This profile" belong to the selected profile; sections under "All profiles" apply to every profile.
+The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Switching to another profile, or creating, copying or deleting one, loads it right away: EVE-ALT restarts and reopens the settings window on the same section. All sections belong to the selected profile, except the suspend hotkey (marked "all profiles") and About.
 
 To go back (from a character or group to its list, or to the section you were in before), use the back arrow, Esc, Alt+Left or the mouse's back button.
 
@@ -163,14 +163,14 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Restore client positions | When on, clients move back to their saved positions when they open. The save button saves the current positions; they aren't saved automatically |
 | Thumbnail positions | The save button saves the current thumbnail positions; they aren't saved automatically |
 
-#### Hotkeys and scope (all profiles)
+#### Hotkeys and scope
 
 | Option | Description |
 | --- | --- |
 | Hotkeys work | **Everywhere:** a hotkey activates its EVE client whichever window is in front. <br> **Only while an EVE client is in front:** hotkeys work only while an EVE window is in front |
-| Suspend hotkeys | A hotkey that turns all other hotkeys off and back on. The tray icon changes while hotkeys are suspended |
+| Suspend hotkeys | A hotkey that turns all other hotkeys off and back on. The tray icon changes while hotkeys are suspended. Applies to all profiles |
 
-#### Thumbnail layout (all profiles)
+#### Thumbnail layout
 
 | Option | Description |
 | --- | --- |
@@ -179,7 +179,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Snap thumbnails together | Turns alignment of thumbnails to each other on or off, and sets the distance within which they snap |
 | Background color | Shown while a preview is paused or not available yet, for example when the EVE window was minimized before its thumbnail was created |
 
-#### Performance (all profiles)
+#### Performance
 
 | Option | Description |
 | --- | --- |
