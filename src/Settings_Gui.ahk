@@ -719,6 +719,7 @@
         ; Windows 11 has a complete dark control theme; Windows 10 only has partial ones
         Win11 := VerCompare(A_OSVersion, "10.0.22000") >= 0
         GuiObj.BackColor := T.Back
+        Settings_Gui.SubclassButtonParent(GuiObj)
         for Ctrl in GuiObj {
             switch Ctrl.Type {
                 case "Edit", "ListView":
@@ -741,7 +742,7 @@
                 case "Button":
                     ; Keep the theme so hot/pressed states are reported, but draw the button ourselves
                     SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : "DarkMode_Explorer")
-                    Ctrl.OnNotify(-12, ObjBindMethod(Settings_Gui, "DrawButton")) ; NM_CUSTOMDRAW
+                    Settings_Gui.DarkButtons[Ctrl.Hwnd] := true
                 case "GroupBox":
                     Settings_Gui.FlatGroupBox(Ctrl)
                 case "CheckBox", "Radio":
@@ -767,8 +768,28 @@
         return ((c & 0xFF) << 16) | (c & 0xFF00) | (c >> 16)
     }
 
+    ; Buttons drawn by DrawButton, by hwnd
+    static DarkButtons := Map()
+
+    ; Buttons send NM_CUSTOMDRAW to their parent window. It is handled in a subclass of that window (a direct
+    ; callback) rather than with OnNotify, because AutoHotkey defers OnNotify while the script is busy and
+    ; the button then falls back to the bright themed look.
+    static SubclassButtonParent(GuiObj) {
+        static Proc := CallbackCreate(ParentProc, , 6)
+        DllCall("comctl32\SetWindowSubclass", "Ptr", GuiObj.Hwnd, "Ptr", Proc, "UPtr", 2, "Ptr", 0)
+
+        ParentProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            if (uMsg = 0x4E && NumGet(lParam, 2 * A_PtrSize, "Int") = -12) { ; WM_NOTIFY, NM_CUSTOMDRAW
+                hCtrl := NumGet(lParam, 0, "Ptr")
+                if Settings_Gui.DarkButtons.Has(hCtrl)
+                    return Settings_Gui.DrawButton(hCtrl, lParam)
+            }
+            return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+        }
+    }
+
     ; NM_CUSTOMDRAW handler: flat button with a muted border, accent border when focused
-    static DrawButton(Ctrl, lParam) {
+    static DrawButton(hCtrl, lParam) {
         if (NumGet(lParam, 3 * A_PtrSize, "UInt") != 1) ; dwDrawStage, CDDS_PREPAINT
             return 0
         T := Settings_Gui.Theme
@@ -778,10 +799,14 @@
         Fill := State & 0x1 ? T.Pressed : State & 0x40 ? T.Hot : T.Field ; CDIS_SELECTED, CDIS_HOT
         FillFrame(hdc, rc, Fill, State & 0x10 ? T.Accent : T.Border) ; CDIS_FOCUS
 
-        hOldFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", SendMessage(0x31, 0, 0, Ctrl), "Ptr") ; WM_GETFONT
+        hFont := DllCall("SendMessage", "Ptr", hCtrl, "UInt", 0x31, "Ptr", 0, "Ptr", 0, "Ptr") ; WM_GETFONT
+        hOldFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", hFont, "Ptr")
         DllCall("SetBkMode", "Ptr", hdc, "Int", 1) ; TRANSPARENT
         DllCall("SetTextColor", "Ptr", hdc, "UInt", Settings_Gui.ColorRef(State & 0x4 ? T.Disabled : T.Text)) ; CDIS_DISABLED
-        DllCall("DrawText", "Ptr", hdc, "Str", Ctrl.Text, "Int", -1, "Ptr", rc, "UInt", 0x25) ; DT_CENTER|DT_VCENTER|DT_SINGLELINE
+        Len := DllCall("GetWindowTextLength", "Ptr", hCtrl) + 1
+        Text := Buffer(Len * 2)
+        DllCall("GetWindowText", "Ptr", hCtrl, "Ptr", Text, "Int", Len)
+        DllCall("DrawText", "Ptr", hdc, "Ptr", Text, "Int", -1, "Ptr", rc, "UInt", 0x25) ; DT_CENTER|DT_VCENTER|DT_SINGLELINE
         DllCall("SelectObject", "Ptr", hdc, "Ptr", hOldFont)
         return 4 ; CDRF_SKIPDEFAULT
 
