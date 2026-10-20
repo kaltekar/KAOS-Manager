@@ -104,8 +104,8 @@ Class LiveThumb
                         Destination:            4,
                         Source:                 20,
                         Opacity:                36,
-                        Visible:                37,
-                        SourceClientAreaOnly:   41      }
+                        Visible:                40,
+                        SourceClientAreaOnly:   44      }
          
           
     ; Name .........: __New - PRIVATE CONSTRUCTOR
