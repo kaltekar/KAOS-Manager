@@ -25,6 +25,7 @@
         "Default": {
             "Client Settings": {
                 "MinimizeInactiveClients": false,
+                "Minimize_Delay": 100,
                 "AlwaysMaximize": false,
                 "TrackClientPossitions": false,
                 "Dont_Minimize_Clients": [

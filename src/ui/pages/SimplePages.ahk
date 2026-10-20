@@ -10,7 +10,6 @@ class ClientBehaviorPage extends SettingsPage {
         r := this.RMin := SettingsRow(this, Icons.arrows_minimize, "Minimize inactive clients", "Characters set to never minimize stay open. Minimized clients show a frozen preview.")
         this.BindToggle(r, "MinimizeInactiveClients", false)
         r := this.RDelay := SettingsRow(this, "", "Delay before minimizing, in milliseconds")
-        this.DelayBadge := r.Add(Ui.Badge(G, "all profiles", Ui.C.Card), 80, 20)
         this.BindNumber(r, "Minimizeclients_Delay", 80, true, 50)
         r := this.RMax := SettingsRow(this, Icons.arrows_maximize, "Always maximize clients", "Keeps the overview from shifting when the PC is under heavy load")
         this.BindToggle(r, "AlwaysMaximize", false)

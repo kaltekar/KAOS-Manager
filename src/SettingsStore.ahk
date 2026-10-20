@@ -63,6 +63,12 @@ class SettingsStore {
         if (FileExist(SETTINGS_FILE) && !FromSingleFile)
             SettingsStore.Written[""] := JSON.Dump(Map("global_Settings", Data["global_Settings"]), , "    ")
         JsonMergeNoOverwrite(Defaults["global_Settings"], Data["global_Settings"])
+        ; The minimize delay used to be app-wide: profiles without their own start with that value
+        OldDelay := Data["global_Settings"].Get("Minimize_Delay", "")
+        if (OldDelay != "")
+            for Name, p in Profiles
+                if (p.Has("Client Settings") && !p["Client Settings"].Has("Minimize_Delay"))
+                    p["Client Settings"]["Minimize_Delay"] := OldDelay
         Template := Defaults["_Profiles"]["Default"]
         if !Profiles.Has("Default")
             Profiles["Default"] := SettingsStore.Copy(Template)

@@ -158,7 +158,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Option | Description |
 | --- | --- |
 | Minimize inactive clients | Minimizes every inactive client except characters set to never minimize. Minimized clients show a frozen preview |
-| Delay before minimizing | Delay in milliseconds (at least 50) before an inactive client is minimized. Applies to all profiles |
+| Delay before minimizing | Delay in milliseconds (at least 50) before an inactive client is minimized |
 | Always maximize clients | Keeps clients maximized. This largely prevents the overview of the EVE client from shifting when the PC is under heavy load |
 | Restore client positions | When on, clients move back to their saved positions when they open. The save button saves the current positions; they aren't saved automatically |
 | Thumbnail positions | The save button saves the current thumbnail positions; they aren't saved automatically |

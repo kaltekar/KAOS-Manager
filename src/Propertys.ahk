@@ -40,9 +40,10 @@ class Propertys extends TrayMenu {
 
     }
 
+    ; Per profile ("Client Settings"); profiles saved before it moved got the old app-wide value on load
     Minimizeclients_Delay {
-        get => This._JSON["global_Settings"]["Minimize_Delay"]
-        set => This._JSON["global_Settings"]["Minimize_Delay"] := (value < 50 ? "50" : value)
+        get => This._JSON["_Profiles"][This.LastUsedProfile]["Client Settings"]["Minimize_Delay"]
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Client Settings"]["Minimize_Delay"] := (value < 50 ? 50 : value)
     }
 
     Suspend_Hotkeys_Hotkey {
