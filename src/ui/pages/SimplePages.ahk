@@ -152,7 +152,7 @@ class PerformancePage extends SettingsPage {
 class AboutPage extends SettingsPage {
     Build() {
         G := this.G
-        this.Logo := G.Add("Picture", "Icon1", A_IsCompiled ? A_ScriptFullPath : A_ScriptDir "\Icon.ico")
+        this.Logo := G.Add("Picture", "w" Ui.S(64) " h" Ui.S(64) " Icon1", A_IsCompiled ? A_ScriptFullPath : A_ScriptDir "\Icon.ico")
         this.Name := Ui.Label(G, APP_NAME, , , 20, 600)
         this.Sub := Ui.Label(G, APP_SUBTITLE, Ui.C.Accent, , 11)
         this.Ver := Ui.Label(G, "Version " APP_VERSION, Ui.C.Text2, , 10)

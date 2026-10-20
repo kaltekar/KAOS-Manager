@@ -95,18 +95,6 @@ class Propertys extends TrayMenu {
         set => This._JSON["global_Settings"]["LastUsedProfile"] := value
     }
 
-    _ProfileProps {
-        get {
-            Arr := []
-            for k in This._JSON["_Profiles"][This.LastUsedProfile] {
-                If (k = "Thumbnail Positions" || k = "Client Possitions")
-                    continue
-                Arr.Push(k)
-            }
-            return Arr
-        }
-    }
-
     Thumbnail_visibility[key?] {
         get {
             return This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Visibility"]
@@ -441,78 +429,6 @@ class Propertys extends TrayMenu {
         set => This._JSON["_Profiles"][This.LastUsedProfile]["Hotkeys"] := Value
     }
 
-    _Hotkey_Delete(*) {
-        if (This.LV_Item) {
-            try {
-                HKey_Char_Name := This.LV.GetText(This.LV_Item)
-                if (This._Hotkeys.Has(HKey_Char_Name)) {
-                    This._Hotkeys.Delete(HKey_Char_Name)
-                    This.LV.Delete(This.LV_Item)
-
-                    ;This.Save_Settings()
-                }
-            }
-        }
-    }
-
-    _Hotkey_Add(*) {
-        Obj := InputBox("Enter the Char Name", "Add New Char", "w200 h90")
-        if (Obj.Result = "OK") {
-            This._Hotkeys[Trim(Obj.Value, " ")] := ""
-            This.LV.Add(, Trim(Obj.Value, " "))
-
-            ;This.Save_Settings()
-        }
-    }
-
-    _Hotkey_Edit(*) {
-        if (This.LV_Item) {
-            HKey_Char_Key := This.LV.GetText(This.LV_Item, 2), HKey_Char_Name := This.LV.GetText(This.LV_Item)
-            if (This._Hotkeys.Has(HKey_Char_Name)) {
-                Obj := InputBox(HKey_Char_Key, "Edit Hotkey for -> " HKey_Char_Name, "w250 h100")
-                if (Obj.Result = "OK") {
-                    This._Hotkeys[HKey_Char_Name] := Trim(Obj.Value, " ")
-                    This.LV.Modify(This.LV_Item, , , Trim(Obj.Value, " "))
-                    This.LV.Modify(This.LV_Item, "+Focus +Select")
-
-                    ;This.Save_Settings()
-                }
-            }
-        }
-    }
-
-
-    _Tv_LVSelectedRow(GuiCtrlObj, Item, Checked) {
-        Obj := Map()
-        if (GuiCtrlObj == This.Tv_LV) {
-            loop {
-                RowNumber := This.Tv_LV.GetNext(A_Index - 1, "Checked")
-                if not RowNumber  ; The above returned zero, so there are no more selected rows.
-                    break
-
-                Obj[This.Tv_LV.GetText(RowNumber)] := 1
-                This.Thumbnail_visibility[This.Tv_LV.GetText(RowNumber)] := 1
-                ;MsgBox(GuiCtrlObj.value)
-            }
-            This.Thumbnail_visibility := Obj
-            SetTimer(This.Save_Settings_Delay_Timer, -200)
-            This.NeedRestart := 1
-            ;This.LV_Item := Item
-            ; ddd := GuiCtrlObj.GetText(Item)
-            ; ToolTip(Item ", " ddd " -, " Checked)
-        }
-    }
-
-
-    _LVSelectedRow(GuiCtrlObj, Item, Selected) {
-        if (GuiCtrlObj == This.LV && Selected) {
-            This.LV_Item := Item
-            ddd := GuiCtrlObj.GetText(Item)
-            ;ToolTip(Item ", " ddd " -, " Selected)
-        }
-    }
-
-
     ;######################
     ;## Methods
 
@@ -527,68 +443,6 @@ class Propertys extends TrayMenu {
         SetTimer((*) => ToolTip(), -1500)
     }
 
-    Delete_Profile(*) {
-        if (This.SelectProfile_DDL.Text = "Default") {
-            MsgBox("You cannot delete the default settings")
-            Return
-        }
-
-        if (This.SelectProfile_DDL.Text = This.LastUsedProfile) {
-            This.LastUsedProfile := "Default"
-        }
-
-        This._JSON["_Profiles"].Delete(This.SelectProfile_DDL.Text)
-
-        if (This.LastUsedProfile = "" || !This.Profiles.Has(This.LastUsedProfile))
-            This.LastUsedProfile := "Default"
-
-        ; FileDelete(SETTINGS_FILE)
-        ; FileAppend(JSON.Dump(This._JSON, , "    "), SETTINGS_FILE)
-        SetTimer(This.Save_Settings_Delay_Timer, -200)
-
-        ;Index := This.SelectProfile_DDL.Value
-        This.SelectProfile_DDL.Delete(This.SelectProfile_DDL.Value)
-        This.SelectProfile_DDL.Redraw()
-
-        for k, v in This.S_Gui.Controls.Profile_Settings.PsDDL {
-            for _, ob in v {
-                ob.Enabled := 0
-            }
-        }
-
-        ;This.S_Gui.Show("AutoSize")
-    }
-
-
-    Create_Profile(*) {
-        Obj := InputBox("Enter a Profile Name", "Create New Profile", "w200 h90")
-        if (Obj.Result != "OK" || Obj.Result = "")
-            return
-        if (This.Profiles.Has(Obj.value)) {
-            MsgBox("A profile with this name already exists")
-            return
-        }
-        if !(This.LastUsedProfile = "Default") {
-            Result := MsgBox("Do you want to use the current settings for the new profile?", , "YesNo")
-        }
-        else
-            Result := "No"
-
-        if Result = "Yes"
-            This._JSON["_Profiles"][Obj.value] := JSON.Load(FileRead(SETTINGS_FILE))["_Profiles"][This.LastUsedProfile]
-        else if Result = "No"
-            This._JSON["_Profiles"][Obj.value] := This.default_JSON["_Profiles"]["Default"]
-        else
-            Return 0
-
-        FileDelete(SETTINGS_FILE)
-        FileAppend(JSON.Dump(This._JSON, , "    "), SETTINGS_FILE)
-        This.SelectProfile_DDL.Delete()
-        This.SelectProfile_DDL.Add(This.Profiles_to_Array())
-        ControlChooseString(Obj.value, This.SelectProfile_DDL, SETTINGS_WINDOW_TITLE)
-        This.LastUsedProfile := Obj.value
-        Return
-    }
     Save_ThumbnailPossitions() {
         for EvEHwnd, GuiObj in This.ThumbWindows.OwnProps() {
             for Names, Obj in GuiObj {
@@ -622,9 +476,6 @@ class Propertys extends TrayMenu {
 ;########################
 ;## Functions
 
-Add_New_Profile() {
-    return
-}
 
 convertToHex(rgbString) {
     ; Check if the string corresponds to the decimal value format (e.g. "255, 255, 255" or "rgb(255, 255, 255)")

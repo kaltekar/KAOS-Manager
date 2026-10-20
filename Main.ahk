@@ -7,7 +7,6 @@
 #Include <../src/ThumbWindow>
 #Include <../src/TrayMenu>
 #Include <../src/Propertys>
-#Include <../src/Settings_Gui>
 #Include <../src/ui/Icons>
 #Include <../src/ui/Ui>
 #Include <../src/ui/CharacterStore>
@@ -33,7 +32,7 @@ A_MaxHotKeysPerInterval := 10000
 ; Application identity
 APP_NAME := "EVE-ALT Preview"
 APP_SUBTITLE := "Alt Locator Tool"
-APP_VERSION := "1.2.0"
+APP_VERSION := "1.3.0"
 ;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 SETTINGS_WINDOW_TITLE := APP_NAME " - Settings"
 SETTINGS_FILE := "EVE-ALT-Preview.json"
@@ -66,7 +65,7 @@ A_IconTip := APP_NAME " - " APP_SUBTITLE
 ; Catch all unhandled Errors to prevent the Script from stopping 
 OnError(Error_Handler)
 
-Settings_Gui.EnableDarkMenus()
+Ui.EnableDarkMenus()
 Ui.LoadIconFont()
 Call := Main_Class()
 

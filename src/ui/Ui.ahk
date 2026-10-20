@@ -44,6 +44,16 @@ class Ui {
 
     ;## Window setup
 
+    ; Dark mode for this process's menus (including the tray menu) and scrollbars. Called once at
+    ; startup. uxtheme ordinals 135 SetPreferredAppMode, 136 FlushMenuThemes; Windows 10 1903+
+    static EnableDarkMenus() {
+        try {
+            hUxTheme := DllCall("LoadLibrary", "Str", "uxtheme", "Ptr")
+            DllCall(DllCall("GetProcAddress", "Ptr", hUxTheme, "Ptr", 135, "Ptr"), "Int", 2) ; ForceDark
+            DllCall(DllCall("GetProcAddress", "Ptr", hUxTheme, "Ptr", 136, "Ptr"))
+        }
+    }
+
     ; Dark title bar, background and the subclass that routes NM_CUSTOMDRAW to Ui.Drawers.
     ; A subclass callback runs immediately, unlike OnNotify, which AutoHotkey defers while the script is busy.
     static Init(GuiObj) {

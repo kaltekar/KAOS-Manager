@@ -19,7 +19,7 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 * Thumbnails of different sizes that snap to each other.
 * Optional minimizing of inactive clients and always-maximized clients.
 * Save and restore EVE client positions and thumbnail positions.
-* A dark-themed settings window for all options, and a tray menu.
+* A settings window in the Windows dark style for all options, organized per profile and app-wide, and a tray menu.
 
 **Not supported**
 
@@ -36,10 +36,10 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 2. Put `EVE-ALT-Preview.exe` in its own folder, for example on the desktop or in Documents. Do not use the Program Files folders, because the tool writes its settings file next to itself.
 3. Start `EVE-ALT-Preview.exe`. It creates `EVE-ALT-Preview.json` in the same folder. This file holds all your settings and must stay next to the exe.
 4. A tray icon appears in the bottom right of the taskbar. Right-click it to reach the menu.
-5. Choose "Open" (or double-click the tray icon), then use "Profile Settings" to create a new profile.
-6. Adjust the settings as you like.
+5. Choose "Open" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
+6. Add your characters under Characters and adjust the other sections as you like. Changes are saved as you make them.
 
-`Important note:` <br> `Some settings require a restart of the tool. Close the settings window to apply the settings made there.`
+`Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows a banner with a restart button, and the tool restarts by itself when you close the window.`
 
 ### Upgrading from EVE-X Preview
 
@@ -100,50 +100,87 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 | Save Client Positions | Saves the current position of all EVE clients so that Restore Client Positions can restore them. <br> Positions are not saved automatically; save again after moving a client |
 | Save Thumbnail Positions | Saves the current thumbnail positions. Thumbnail positions are not saved automatically; save again after moving a thumbnail |
 | Reload | Restarts the tool, useful if problems occur |
-| About | Shows the version, credits and license |
+| About | Opens the About section of the settings window: version, credits and license |
 | Exit | Exits the program |
 
-### Global settings
+### Settings window
+
+The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Sections under "This profile" belong to the selected profile; sections under "All profiles" apply to every profile.
+
+Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked by clicking the color swatch. Hotkeys can be typed (see the hotkey explanation below) or recorded with the record button, which captures the next key with its modifiers, or XButton1, XButton2 or the middle mouse button.
+
+#### Characters (this profile)
 
 | Option | Description |
 | --- | --- |
-| Suspend Hotkeys - Hotkey | A hotkey that suspends all other hotkeys. The tray icon changes while hotkeys are suspended and a short message appears next to the cursor |
-| Hotkey activation Scope | **Global:** a hotkey activates its EVE client whichever window is in the foreground. <br> **If an EVE window is Active:** hotkeys work only while an EVE window is in the foreground |
-| Thumbnail Background Color | Background color of a thumbnail. It is visible only when the thumbnail has no content, for example when the EVE window was minimized before the thumbnail was created <br> **HEX:** 0xFFFFFF or #FFFFFF or FFFFFF <br> **RGB:** RGB(225,255,255) or (225,255,255) or 225,255,255 |
-| Thumbnail Default Location | Default thumbnail position and size, for example for the character selection screen |
-| Thumbnail Minimum Size | Minimum thumbnail size, so thumbnails cannot become too small to handle |
-| Thumbnail Snap | Turns automatic alignment of thumbnails to each other on or off |
-| Thumbnail Snap Distance | Distance within which thumbnails snap to each other. Only used when Thumbnail Snap is on |
-| Minimize EVE Window Delay | Delay before an inactive client is minimized after another one has been activated. Only used when "Minimize Inactive Clients" is on |
+| Per-character colors | When on, each character's own colors below are used instead of the thumbnail defaults |
+| Character list | Every character in the profile, plus everyone currently logged in. A green dot marks logged-in characters. Search filters the list; the buttons add a character by name, add everyone who's logged in, open the selected character, or remove it (also from its hotkey groups) |
+| Hotkey | Brings this character's client to the front. Each hotkey may be assigned to only one character |
+| Active border color | Border of this character's thumbnail while it's the active client |
+| Name text color | Color of the character name on its thumbnail |
+| Inactive border color | Used for this character when borders on inactive clients are on (Thumbnails section) |
+| Never minimize | Keeps this client open when inactive clients are minimized, so its preview stays live |
+| Hide thumbnail | Doesn't show a thumbnail for this character |
+| Hotkey groups | Shows which groups the character is in and its position; groups are edited in Hotkey groups |
 
-### Profile settings - Client settings
-
-| Option | Description |
-| --- | --- |
-| Minimize Inactive Clients | When on, all inactive clients are minimized unless they are listed under "Dont Minimize Clients" |
-| Always Maximize Clients | When on, clients are always maximized. This largely prevents the overview of the EVE client from shifting when the PC is under heavy load |
-| Dont Minimize Clients | Character names listed here are never minimized. Useful when you always need a current preview of that client, since the preview of a minimized client is frozen |
-
-### Profile settings - Custom colors
-
-| Lets you set custom active border, text and inactive border colors per character. Turn them on with "Custom Colors Active" |
-| --- |
-| Supported syntax: <br> HEX: 0xFFFFFF or #FFFFFF or FFFFFF <br> RGB: RGB(225,255,255) or (225,255,255) or 225,255,255 |
-
-**The inactive border color only takes effect when "Show All Borders" is selected in "Thumbnail Settings". <br> It overrides "Inactive Client Border Color" for the listed characters.**
-
-### Profile settings - Hotkey groups
+#### Hotkey groups (this profile)
 
 | Option | Description |
 | --- | --- |
-| Select Group | Creates and deletes hotkey groups. Each group needs a unique name |
-| Hotkey Groups text field | The character names in the group, one per line. They are activated in order from top to bottom |
-| Forwards Hotkey <br> Backwards Hotkey | See the hotkey explanation below |
+| Group list | Creates, opens and deletes hotkey groups. Each group needs a unique name |
+| Name | Renames the group |
+| Next client <br> Previous client | Hotkeys that cycle forwards and backwards through the group |
+| Cycle order | The characters in the group, activated from top to bottom. Add characters from the profile or by name, move them up or down, or remove them. Characters who aren't logged in are skipped |
 
-### Profile settings - Hotkeys
+#### Thumbnails (this profile)
 
-| **Enter character names one per line, with the matching hotkey on the opposite side. <br> Each hotkey may be assigned to only one character.** <br> See the hotkey explanation below |
-| --- |
+| Option | Description |
+| --- | --- |
+| Preview | Shows a thumbnail with the current settings |
+| Show character name | Shows or hides the character name on the thumbnail |
+| Font, size and color | Font (must be installed in Windows), size and color of the character name |
+| Margins | Distance of the name from the left and top edges of the thumbnail |
+| Highlight the active client | Colored frame around the thumbnail of the client in front: color, thickness, on or off |
+| Borders on inactive clients | A border around every other thumbnail: color, thickness, on or off. Per-character inactive border colors override the color |
+| Opacity | Thumbnail opacity in percent, 0-100 |
+| Always on top | Keeps thumbnails above all other windows |
+| Hide when EVE isn't focused | Hides the thumbnails while no EVE client is in front |
+
+#### Client behavior (this profile)
+
+| Option | Description |
+| --- | --- |
+| Minimize inactive clients | Minimizes every inactive client except characters set to never minimize. Minimized clients show a frozen preview |
+| Delay before minimizing | Delay in milliseconds (at least 50) before an inactive client is minimized. Applies to all profiles |
+| Always maximize clients | Keeps clients maximized. This largely prevents the overview of the EVE client from shifting when the PC is under heavy load |
+| Restore client positions | When on, clients move back to their saved positions when they open. The save button saves the current positions; they aren't saved automatically |
+| Thumbnail positions | The save button saves the current thumbnail positions; they aren't saved automatically |
+
+#### Hotkeys and scope (all profiles)
+
+| Option | Description |
+| --- | --- |
+| Hotkeys work | **Everywhere:** a hotkey activates its EVE client whichever window is in front. <br> **Only while an EVE client is in front:** hotkeys work only while an EVE window is in front |
+| Suspend hotkeys | A hotkey that turns all other hotkeys off and back on. The tray icon changes while hotkeys are suspended |
+
+#### Thumbnail layout (all profiles)
+
+| Option | Description |
+| --- | --- |
+| New thumbnails | Position and size of a thumbnail before you've saved one for it, for example on the character selection screen |
+| Minimum size | Thumbnails can't be resized below this |
+| Snap thumbnails together | Turns alignment of thumbnails to each other on or off, and sets the distance within which they snap |
+| Background color | Shown while a preview is paused or not available yet, for example when the EVE window was minimized before its thumbnail was created |
+
+#### Performance (all profiles)
+
+| Option | Description |
+| --- | --- |
+| Pause live previews | Same as the tray menu item: thumbnails stay clickable but stop showing the live client view. Saves roughly 0.5% GPU |
+
+#### About
+
+Version, credits and license, and the location of the settings file.
 
 ### Hotkeys - explanation
 
@@ -155,30 +192,6 @@ Hotkeys use AutoHotkey syntax. For details see [Hotkey Modifier Symbols](https:/
 | Modifier keys: <br> ^1 = Ctrl & 1 <br> +1 = Shift & 1 <br> #1 = Win & 1 <br> !1 = Alt & 1 | Both forms are valid. A hotkey written with prefix symbols can combine any number of them, for example `+^1` means Shift+Ctrl+1, while the `&` form is limited to two keys (`Shift & Ctrl & 1` is not allowed). The symbols mean modifiers only as prefixes; on their own, `+` is the plus key |
 | Special prefix: <br> *1 | The `*` prefix lets the hotkey trigger even while other keys are held, so you don't have to release an additional key first, for example `*1` |
 
-### Profile settings - Thumbnail settings
-
-| Option | Description |
-| --- | --- |
-| Show Thumbnail Text Overlay | Shows or hides the character name on the thumbnail |
-| Thumbnail Text Color | Color of the character name on the thumbnail. HEX or RGB syntax as above |
-| Thumbnail Text Size | Size of the character name text |
-| Thumbnail Text Font | Font of the thumbnail text. The font must be installed in Windows |
-| Thumbnail Text Margins | Distance of the thumbnail text from the thumbnail edges |
-| Client Highlight Color | Color of the frame shown on the thumbnail of the active client. HEX or RGB syntax as above |
-| Client Highlight Border Thickness | Thickness of the frame shown on the thumbnail of the active client |
-| Show Client Highlight Border | Shows or hides the frame on the thumbnail of the active client |
-| Hide Thumbnails On Lost Focus | When on, thumbnails are hidden while no EVE client is in the foreground |
-| Thumbnail Opacity | Thumbnail opacity in percent, 0-100 |
-| Show Thumbnails AlwaysOnTop | When on, thumbnails are always shown above all other windows |
-| Show All Borders | Shows a border around every thumbnail, using the color and thickness below. Per-character colors can be set under Custom Colors |
-| Inactive Client Border Thickness | Thickness of the border around thumbnails of inactive clients |
-| Inactive Client Border Color | Color of the border around thumbnails of inactive clients. HEX or RGB syntax as above |
-
-### Profile settings - Thumbnail visibility
-
-| Thumbnails of the selected characters are not shown |
-| --- |
-
 ## Project layout
 
 | Path | Contents |
@@ -187,13 +200,18 @@ Hotkeys use AutoHotkey syntax. For details see [Hotkey Modifier Symbols](https:/
 | `build.cmd` | Builds `EVE-ALT-Preview.exe` with Ahk2Exe |
 | `src/Main_Class.ahk` | Client window tracking, hotkeys, activation, minimize/maximize, client positions |
 | `src/ThumbWindow.ahk` | Thumbnail windows, text overlay, borders, drag/resize/snap |
-| `src/TrayMenu.ahk` | Tray menu and About window |
-| `src/Settings_Gui.ahk` | Settings window and its dark theme (`ApplyDarkTheme`) |
+| `src/TrayMenu.ahk` | Tray menu |
+| `src/ui/SettingsWindow.ahk` | Settings window: profile bar, sidebar, page base class (`SettingsPage`, bindings, scrolling) and `SettingsRow` |
+| `src/ui/pages/` | One class per settings section; add a section by writing a `SettingsPage` subclass and listing it in `SettingsWindow.Sections` |
+| `src/ui/Ui.ahk` | Native UI toolkit: Windows 11 dark colors, painted and custom-drawn controls, dark lists, tooltips, color picker, hotkey recording |
+| `src/ui/CharacterStore.ahk` | Joins the per-character settings lists into one record per character and writes them back |
+| `src/ui/Icons.ahk` | Tabler icon code points (generated) |
 | `src/Propertys.ahk` | Settings properties backed by the JSON file, profile management |
 | `Lib/LiveThumb.ahk` | Windows DWM live thumbnail wrapper |
 | `Lib/json.ahk` | JSON parser/serializer |
 | `Lib/DefaultJSON.ahk` | Default settings |
 | `assets/` | Logo and the icon generator script |
+| `assets/icons/` | Tabler Icons font subset, its license, and `make_icon_font.py`, which builds the subset and `src/ui/Icons.ahk` |
 
 Compatibility-sensitive names that must stay stable: the EVE process name `exefile.exe`, the `EVE - <character>` client window titles, and the key names inside the settings JSON.
 
@@ -204,5 +222,6 @@ Compatibility-sensitive names that must stay stable: the EVE process name `exefi
 * **EVE-O Preview** ([EveOPlus/eve-o-preview](https://github.com/EveOPlus/eve-o-preview)) is the original tool whose approach EVE-X Preview follows.
 * `Lib/LiveThumb.ahk` by cyruz (WTFPL), converted to AHK v2 by g0nzo83.
 * `Lib/json.ahk` by thqby and HotKeyIt, modified by g0nzo83.
+* Icons from [Tabler Icons](https://tabler.io/icons) by Paweł Kuna (MIT).
 
 Released under the MIT License; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
