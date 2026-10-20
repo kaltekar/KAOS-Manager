@@ -26,7 +26,7 @@ class CharactersPage extends SettingsPage {
         for Name in ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"]
             this.Headers.Push(this.Own(Ui.Label(G, Name, Ui.C.Text2, , 9), L))
 
-        G.SetFont("s10 c" Ui.C.Text, Ui.FontName)
+        G.SetFont("s" Ui.Pt(10) " c" Ui.C.Text, Ui.FontName)
         LV := this.LV := this.Own(Ui.List(G, ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"], ObjBindMethod(this, "RowCells")), L)
         LV.OnEvent("DoubleClick", (lv, Row) => Row ? this.OpenDetails(this.Rows[Row]) : 0)
         this.Empty := this.Own(Ui.Label(G, "No characters match your search.", Ui.C.Text2, Ui.C.List, 10, , "Center"), L)
@@ -216,7 +216,7 @@ class CharactersPage extends SettingsPage {
     }
 
     AddCharacter() {
-        Res := InputBox("Character name, exactly as it appears in the EVE window title", "Add character", "w340 h110")
+        Res := Ui.InputBox("Character name, exactly as it appears in the EVE window title", "Add character")
         Name := Trim(Res.Value)
         if (Res.Result != "OK" || Name = "")
             return
@@ -237,14 +237,14 @@ class CharactersPage extends SettingsPage {
         if n
             this.Save(), this.Fill()
         else
-            MsgBox("Everyone who's logged in is already in the list.", "Add logged-in characters", "Iconi")
+            Ui.MsgBox("Everyone who's logged in is already in the list.", "Add logged-in characters", "Iconi")
     }
 
     RemoveCharacter() {
         if !(c := this.Selected())
             return
         Extra := c.Groups.Length ? " It's also removed from its hotkey groups." : ""
-        if (MsgBox("Remove " c.Name " and all of its settings from this profile?" Extra, "Remove character", "YesNo Icon! Default2") != "Yes")
+        if (Ui.MsgBox("Remove " c.Name " and all of its settings from this profile?" Extra, "Remove character", "YesNo Icon! Default2") != "Yes")
             return
         this.Store.Remove(this.Chars, c)
         this.Win.Changed()

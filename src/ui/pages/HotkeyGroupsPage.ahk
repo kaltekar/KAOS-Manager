@@ -171,7 +171,7 @@ class HotkeyGroupsPage extends SettingsPage {
     }
 
     NewGroup() {
-        Res := InputBox("Name for the new hotkey group", "New hotkey group", "w300 h110")
+        Res := Ui.InputBox("Name for the new hotkey group", "New hotkey group")
         Name := Trim(Res.Value)
         if (Res.Result != "OK" || Name = "")
             return
@@ -186,7 +186,7 @@ class HotkeyGroupsPage extends SettingsPage {
     DeleteGroup() {
         if ((Name := this.Selected()) = "")
             return
-        if (MsgBox("Delete the hotkey group " Name "?", "Delete hotkey group", "YesNo Icon! Default2") != "Yes")
+        if (Ui.MsgBox("Delete the hotkey group " Name "?", "Delete hotkey group", "YesNo Icon! Default2") != "Yes")
             return
         this.Groups.Delete(Name)
         this.Changed()
@@ -252,7 +252,7 @@ class HotkeyGroupsPage extends SettingsPage {
         if (this.Loading || New = Old || this.IsDefaultProfile)
             return
         if (New = "" || this.Groups.Has(New)) {
-            MsgBox(New = "" ? "A group needs a name." : "A group named " New " already exists.", "Rename hotkey group", "Icon!")
+            Ui.MsgBox(New = "" ? "A group needs a name." : "A group named " New " already exists.", "Rename hotkey group", "Icon!")
             return this.Put(this.NameField, Old)
         }
         this.Groups[New] := this.Groups[Old]
@@ -296,7 +296,7 @@ class HotkeyGroupsPage extends SettingsPage {
     }
 
     AddTypedMember() {
-        Res := InputBox("Character name, exactly as it appears in the EVE window title", "Add to " this.Sel, "w340 h110")
+        Res := Ui.InputBox("Character name, exactly as it appears in the EVE window title", "Add to " this.Sel)
         if (Res.Result = "OK" && Trim(Res.Value) != "")
             this.AddMember(Trim(Res.Value))
     }

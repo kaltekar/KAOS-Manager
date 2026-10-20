@@ -22,7 +22,7 @@ class SettingsStore {
                 }
             }
             catch {
-                if (MsgBox("The settings file " SETTINGS_FILE " can't be read. Start with default app-wide settings?`n`nProfiles in the " PROFILES_DIR " folder are kept.", APP_NAME, "OKCancel Icon!") = "Cancel")
+                if (Ui.MsgBox("The settings file " SETTINGS_FILE " can't be read. Start with default app-wide settings?`n`nProfiles in the " PROFILES_DIR " folder are kept.", APP_NAME, "OKCancel Icon!") = "Cancel")
                     ExitApp()
                 FileCopy(SETTINGS_FILE, SETTINGS_FILE ".unreadable", 1)
                 Main := Map()
@@ -54,7 +54,7 @@ class SettingsStore {
             List := ""
             for f in Unreadable
                 List .= "`n    " f
-            MsgBox("These profile files can't be read and were skipped. They're left unchanged:" List, APP_NAME, "Icon!")
+            Ui.MsgBox("These profile files can't be read and were skipped. They're left unchanged:" List, APP_NAME, "Icon!")
         }
 
         ; Fill in settings that are missing, for example after an update added new ones. The main file's

@@ -119,9 +119,9 @@ class SettingsWindow {
         this.Layout(w, h)
     }
 
-    ; w and h are pixels; everything below is placed in 96-DPI units
+    ; w and h are pixels; everything below is placed in layout units
     Layout(w, h) {
-        W := w * 96 / A_ScreenDPI, H := h * 96 / A_ScreenDPI, TopH := SettingsWindow.TopH, SideW := SettingsWindow.SideW
+        W := Ui.Units(w), H := Ui.Units(h), TopH := SettingsWindow.TopH, SideW := SettingsWindow.SideW
 
         Ui.Move(this.Badge, 18, 14, 34, 28)
         Ui.Move(this.AppTitle, 56, 14, 220, 28)
@@ -192,16 +192,16 @@ class SettingsWindow {
     }
 
     NewProfile(Copy) {
-        Res := InputBox(Copy ? "Name for the copy of " this.App.LastUsedProfile : "Name for the new profile", Copy ? "Copy profile" : "New profile", "w300 h110")
+        Res := Ui.InputBox(Copy ? "Name for the copy of " this.App.LastUsedProfile : "Name for the new profile", Copy ? "Copy profile" : "New profile")
         Name := Trim(Res.Value)
         if (Res.Result != "OK" || Name = "")
             return
         if RegExMatch(Name, '[\\/:*?"<>|]') {
-            MsgBox("A profile name can't contain any of these characters: \ / : * ? `" < > |", "New profile", "Icon!")
+            Ui.MsgBox("A profile name can't contain any of these characters: \ / : * ? `" < > |", "New profile", "Icon!")
             return
         }
         if SettingsStore.NameTaken(this.App._JSON["_Profiles"], Name) {
-            MsgBox("A profile named " Name " already exists.", "New profile", "Icon!")
+            Ui.MsgBox("A profile named " Name " already exists.", "New profile", "Icon!")
             return
         }
         Source := Copy ? this.App._JSON["_Profiles"][this.App.LastUsedProfile] : this.App.default_JSON["_Profiles"]["Default"]
@@ -214,7 +214,7 @@ class SettingsWindow {
         Name := this.App.LastUsedProfile
         if (Name = "Default")
             return
-        if (MsgBox("Delete the profile " Name "? This can't be undone.", "Delete profile", "YesNo Icon! Default2") != "Yes")
+        if (Ui.MsgBox("Delete the profile " Name "? This can't be undone.", "Delete profile", "YesNo Icon! Default2") != "Yes")
             return
         this.App._JSON["_Profiles"].Delete(Name)
         this.App.LastUsedProfile := "Default"
@@ -262,7 +262,7 @@ class SettingsPage {
 
     DoLayout() {
         this.G.GetClientPos(, , &w, &h)
-        W := w * 96 / A_ScreenDPI, H := h * 96 / A_ScreenDPI
+        W := Ui.Units(w), H := Ui.Units(h)
         Bottom := this.Layout(0, -this.ScrollY, W - 16, H)
         if (Bottom = "") {
             DllCall("ShowScrollBar", "Ptr", this.G.Hwnd, "Int", 1, "Int", false)
@@ -294,7 +294,7 @@ class SettingsPage {
                 case 1: this.ScrollY += 40
                 case 2: this.ScrollY -= 300
                 case 3: this.ScrollY += 300
-                case 5: this.ScrollY := ((wParam >> 16) & 0xFFFF) * 96 / A_ScreenDPI
+                case 5: this.ScrollY := Ui.Units((wParam >> 16) & 0xFFFF)
                 case 6: this.ScrollY := 0
                 case 7: this.ScrollY := 100000
             }

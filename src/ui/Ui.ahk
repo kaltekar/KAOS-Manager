@@ -1,6 +1,7 @@
 ﻿; Native UI toolkit for the settings window: Windows 11 dark colors, painted and custom-drawn
 ; controls, the Tabler icon font, tooltips, the color picker and hotkey recording.
-; Windows created with it use -DPIScale; all sizes passed to these helpers are 96-DPI units.
+; Windows created with it use -DPIScale; all sizes passed to these helpers are layout units (pixels at
+; 96 DPI and zoom 1), scaled by Ui.S for the screen DPI and Ui.Zoom.
 class Ui {
     static C := { Back: "202020", Card: "2B2B2B", CardBorder: "1D1D1D", Field: "2D2D2D", FieldBorder: "3A3A3A"
                 , FieldLine: "8A8A8A", Hot: "323232", Pressed: "272727", NavHot: "292929", NavSel: "2D2D2D"
@@ -10,8 +11,15 @@ class Ui {
     static FontName := "Segoe UI"
     static Drawers := Map(), Painters := Map(), Scrollers := Map(), Tips := Map(), TipTexts := [], FontCache := Map()
 
-    ; 96-DPI units to pixels
-    static S(Units) => Round(Units * A_ScreenDPI / 96)
+    ; Size of the whole settings UI, text and layout alike, relative to the Windows defaults
+    static Zoom := 1.2
+
+    ; Layout units (96 DPI at zoom 1) to pixels, and back
+    static S(Units) => Round(Units * A_ScreenDPI / 96 * Ui.Zoom)
+    static Units(Px) => Px * 96 / A_ScreenDPI / Ui.Zoom
+
+    ; Point size with the zoom applied, for Gui.SetFont
+    static Pt(Pt) => Round(Pt * Ui.Zoom, 1)
 
     static ColorRef(Hex) {
         c := Integer("0x" Hex)
@@ -37,7 +45,7 @@ class Ui {
     static Font(Name, Pt, Weight := 400) {
         Key := Name "|" Pt "|" Weight
         if !Ui.FontCache.Has(Key)
-            Ui.FontCache[Key] := DllCall("CreateFont", "Int", -Round(Pt * A_ScreenDPI / 72), "Int", 0, "Int", 0, "Int", 0
+            Ui.FontCache[Key] := DllCall("CreateFont", "Int", -Round(Pt * Ui.Zoom * A_ScreenDPI / 72), "Int", 0, "Int", 0, "Int", 0
                 , "Int", Weight, "UInt", 0, "UInt", 0, "UInt", 0, "UInt", 1, "UInt", 0, "UInt", 0, "UInt", 5, "UInt", 0, "Str", Name, "Ptr")
         return Ui.FontCache[Key]
     }
@@ -59,7 +67,7 @@ class Ui {
     static Init(GuiObj) {
         static Proc := CallbackCreate(ParentProc, , 6)
         GuiObj.BackColor := Ui.C.Back
-        GuiObj.SetFont("s10 c" Ui.C.Text, Ui.FontName)
+        GuiObj.SetFont("s" Ui.Pt(10) " c" Ui.C.Text, Ui.FontName)
         try DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", GuiObj.Hwnd, "Int", 20, "Int*", 1, "Int", 4) ; immersive dark mode
         DllCall("comctl32\SetWindowSubclass", "Ptr", GuiObj.Hwnd, "Ptr", Proc, "UPtr", 10, "Ptr", 0)
 
@@ -139,7 +147,7 @@ class Ui {
         Size := Buffer(8, 0)
         DllCall("GetTextExtentPoint32", "Ptr", hdc, "Str", Str, "Int", StrLen(Str), "Ptr", Size)
         DllCall("SelectObject", "Ptr", hdc, "Ptr", oFont), DllCall("ReleaseDC", "Ptr", 0, "Ptr", hdc)
-        return NumGet(Size, 0, "Int") * 96 / A_ScreenDPI
+        return Ui.Units(NumGet(Size, 0, "Int"))
     }
 
     ; Flags default: DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX
@@ -159,9 +167,9 @@ class Ui {
 
     ; Text label. Bg must match whatever is behind it (window or card color)
     static Label(G, Str, Hex := "", Bg := "", Pt := 10, Weight := 400, Opt := "") {
-        G.SetFont("s" Pt " w" Weight " c" (Hex = "" ? Ui.C.Text : Hex), Ui.FontName)
+        G.SetFont("s" Ui.Pt(Pt) " w" Weight " c" (Hex = "" ? Ui.C.Text : Hex), Ui.FontName)
         Ctrl := G.Add("Text", "+0x200 Background" (Bg = "" ? Ui.C.Back : Bg) " " Opt, Str) ; SS_CENTERIMAGE: vertically centered
-        G.SetFont("s10 w400 c" Ui.C.Text, Ui.FontName)
+        G.SetFont("s" Ui.Pt(10) " w400 c" Ui.C.Text, Ui.FontName)
         return Ctrl
     }
 
@@ -276,7 +284,7 @@ class Ui {
     ; Cells(Row) returns one entry per column: a string, {Text, Color}, or a function
     ; (hdc, L, T, R, B) that draws the cell. Set column widths with Ui.SetColumns
     static List(G, Columns, Cells, RowH := 34) {
-        G.SetFont("s10 c" Ui.C.Text, Ui.FontName)
+        G.SetFont("s" Ui.Pt(10) " c" Ui.C.Text, Ui.FontName)
         LV := G.Add("ListView", "-Hdr -E0x200 -Multi +LV0x10020 NoSortHdr Background" Ui.C.List, Columns)
         Ui.Theme(LV.Hwnd, "DarkMode_Explorer")
         IL := DllCall("comctl32\ImageList_Create", "Int", 1, "Int", Ui.S(RowH), "UInt", 0x20, "Int", 1, "Int", 1, "Ptr") ; sets the row height
@@ -366,6 +374,10 @@ class Ui {
                 if KeyFocus
                     Ui.RoundBox(hdc, L, T, R, B, Rad, Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field, Ui.C.Accent)
                 Ui.Text(hdc, Sp.Icon, L, T, R, B, Disabled ? Ui.C.Disabled : "E8E8E8", Ui.Font(Icons.Font, 12), 0x25) ; centered
+            case "text": ; dialog button; the primary one is filled with the accent color
+                Fill := Sp.Primary ? (Pressed ? "3AA0D8" : Hot ? "6FD0FF" : Ui.C.Accent) : (Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field)
+                Ui.RoundBox(hdc, L, T, R, B, Rad, Fill, KeyFocus ? (Sp.Primary ? "FFFFFF" : Ui.C.Accent) : Sp.Primary ? "" : Ui.C.FieldBorder)
+                Ui.Text(hdc, Ctrl.Text, L, T, R, B, Sp.Primary ? "000000" : Disabled ? Ui.C.Disabled : Ui.C.Text, Ui.Font(Ui.FontName, 10), 0x25)
             case "nav":
                 if (Sp.Selected || Hot)
                     Ui.RoundBox(hdc, L, T, R, B, Rad, Sp.Selected ? Ui.C.NavSel : Ui.C.NavHot)
@@ -412,6 +424,91 @@ class Ui {
     }
 
     ;## Dialogs
+
+    ; Height in layout units of Str wrapped to W units, in the UI font at Pt
+    static TextHeight(Str, Pt, W) {
+        hdc := DllCall("GetDC", "Ptr", 0, "Ptr")
+        oFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", Ui.Font(Ui.FontName, Pt), "Ptr")
+        rc := Buffer(16, 0)
+        NumPut("Int", Ui.S(W), rc, 8)
+        DllCall("DrawText", "Ptr", hdc, "Str", Str, "Int", -1, "Ptr", rc, "UInt", 0x410) ; DT_CALCRECT | DT_WORDBREAK
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oFont), DllCall("ReleaseDC", "Ptr", 0, "Ptr", hdc)
+        return Ui.Units(NumGet(rc, 12, "Int")) + 4
+    }
+
+    ; Dark replacement for MsgBox. Options may contain OKCancel or YesNo, an icon (Icon! Iconx Iconi Icon?)
+    ; and DefaultN. Returns the button pressed ("OK", "Cancel", "Yes", "No"); closing it counts as the last button
+    static MsgBox(Text, Title := "", Options := "", Owner := "") {
+        Buttons := InStr(Options, "YesNo") ? ["Yes", "No"] : InStr(Options, "OKCancel") ? ["OK", "Cancel"] : ["OK"]
+        Icon := InStr(Options, "Icon!") ? [Icons.alert_triangle, Ui.C.Warn] : InStr(Options, "Iconx") ? [Icons.alert_triangle, "FF99A4"]
+              : InStr(Options, "Iconi") ? [Icons.info_circle, Ui.C.Accent] : InStr(Options, "Icon?") ? [Icons.help_circle, Ui.C.Accent] : ""
+        Def := RegExMatch(Options, "Default(\d)", &m) ? Min(Integer(m[1]), Buttons.Length) : 1
+        return Ui._Dialog(Title = "" ? APP_NAME : Title, Text, Icon, Buttons, Def, false, "", Owner).Result
+    }
+
+    ; Dark replacement for InputBox. Returns {Result: "OK" or "Cancel", Value}
+    static InputBox(Prompt, Title := "", Default := "", Owner := "") => Ui._Dialog(Title = "" ? APP_NAME : Title, Prompt, "", ["OK", "Cancel"], 1, true, Default, Owner)
+
+    ; Modal dialog: owned by Owner (default: the active window, if it's one of this app's), which is
+    ; disabled while the dialog is open. Waits for it to close, like MsgBox
+    static _Dialog(Title, Text, Icon, Buttons, Def, WithField, Value, Owner) {
+        if (Owner = "")
+            Owner := (h := WinExist("A")) && WinGetPID("ahk_id " h) = ProcessExist() ? h : 0
+        D := Gui("-MinimizeBox -MaximizeBox -DPIScale" (Owner ? " +Owner" Owner : " +AlwaysOnTop"), Title)
+        Ui.Init(D)
+        W := 460, X := 24, Y := 24, Tx := X
+        if IsObject(Icon) {
+            Ui.Move(Ui.Glyph(D, Icon[1], Ui.C.Back, Icon[2], 18), X - 2, Y - 4, 32, 32)
+            Tx := X + 42
+        }
+        Tw := W - Tx - 24, Th := Max(24, Ui.TextHeight(Text, 10, Tw))
+        Ui.Move(D.Add("Text", "Background" Ui.C.Back, Text), Tx, Y, Tw, Th)
+        y := Y + Th + 18
+        Res := { Result: "", Value: "" }, Ed := ""
+        if WithField {
+            Ed := Ui.Field(D, Value, , Ui.C.Back)
+            Ui.MoveField(Ed, Tx, y, Tw, 32), y += 50
+        }
+        Bw := 100, Bx := W - 24 - Bw * Buttons.Length - 8 * (Buttons.Length - 1), Btns := []
+        for i, Name in Buttons {
+            b := D.Add("Button", i = Def ? "Default" : "", Name)
+            b.Spec := { Kind: "text", Primary: i = Def, Bg: Ui.C.Back }
+            Ui._Owner(b)
+            b.OnEvent("Click", Done.Bind(Name))
+            Ui.Move(b, Bx, y, Bw, 32), Bx += Bw + 8
+            Btns.Push(b)
+        }
+        y += 32 + 22
+        Cancel := Buttons[Buttons.Length]
+        D.OnEvent("Close", (*) => (Done(Cancel), true))
+        D.OnEvent("Escape", (*) => Done(Cancel))
+        Ui.Stack(D)
+        Pos := ""
+        if Owner {
+            WinGetPos(&ox, &oy, &ow, &oh, "ahk_id " Owner)
+            Pos := " x" (ox + (ow - Ui.S(W)) // 2) " y" (oy + (oh - Ui.S(y)) // 2)
+            WinSetEnabled(false, "ahk_id " Owner)
+        }
+        D.Show(Pos " w" Ui.S(W) " h" Ui.S(y))
+        (WithField ? Ed : Btns[Def]).Focus()
+        WinWaitClose("ahk_id " D.Hwnd)
+        return Res
+
+        Done(Name, *) {
+            if (Res.Result != "")
+                return
+            Res.Result := Name
+            if WithField
+                Res.Value := Ed.Value
+            if Owner {
+                WinSetEnabled(true, "ahk_id " Owner)
+                WinActivate("ahk_id " Owner)
+            }
+            for c in Btns
+                Ui.Drawers.Delete(c.Hwnd)
+            D.Destroy()
+        }
+    }
 
     ; Windows color picker. Returns RRGGBB, or "" when cancelled
     static PickColor(Owner, Hex) {
