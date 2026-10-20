@@ -57,6 +57,7 @@ A_IconTip := APP_NAME " - " APP_SUBTITLE
 ; Catch all unhandled Errors to prevent the Script from stopping 
 OnError(Error_Handler)
 
+Settings_Gui.EnableDarkMenus()
 Call := Main_Class()
 
 

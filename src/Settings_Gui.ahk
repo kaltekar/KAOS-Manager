@@ -697,14 +697,18 @@
     ; Dark theme for the settings window, matching the EVE-ALT icon colors
     static Theme := { Back: "14181D", Field: "1E252C", Text: "D5DCE2", Accent: "58C4DC" }
 
-    ApplyDarkTheme(GuiObj) {
-        T := Settings_Gui.Theme
-        ; Dark mode for this process's menus and scrollbars (uxtheme ordinals 135 SetPreferredAppMode, 136 FlushMenuThemes; Windows 10 1903+)
+    ; Dark mode for this process's menus (including the tray menu) and scrollbars.
+    ; Called once at startup. uxtheme ordinals 135 SetPreferredAppMode, 136 FlushMenuThemes; Windows 10 1903+
+    static EnableDarkMenus() {
         try {
             hUxTheme := DllCall("LoadLibrary", "Str", "uxtheme", "Ptr")
             DllCall(DllCall("GetProcAddress", "Ptr", hUxTheme, "Ptr", 135, "Ptr"), "Int", 2) ; ForceDark
             DllCall(DllCall("GetProcAddress", "Ptr", hUxTheme, "Ptr", 136, "Ptr"))
         }
+    }
+
+    ApplyDarkTheme(GuiObj) {
+        T := Settings_Gui.Theme
         ; Dark title bar (DWMWA_USE_IMMERSIVE_DARK_MODE), then SWP_FRAMECHANGED so an already created frame picks it up
         try {
             DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", GuiObj.Hwnd, "Int", 20, "Int*", 1, "Int", 4)
