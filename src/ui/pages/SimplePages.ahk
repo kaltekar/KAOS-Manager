@@ -61,7 +61,7 @@ class HotkeysScopePage extends SettingsPage {
         this.AddHeader(true)
         r := this.RScope := SettingsRow(this, Icons.world, "Hotkeys work", "Everywhere, or only while an EVE client is in front")
         this.Scope := r.Add(G.Add("DDL", "Background" Ui.C.Field, ["Everywhere", "Only while an EVE client is in front"]), 260, 30)
-        Ui.Theme(this.Scope.Hwnd, "DarkMode_CFD")
+        Ui.DarkDDL(this.Scope)
         this.Scope.OnEvent("Change", (c, *) => this.Set("Global_Hotkeys", c.Value = 1 ? 1 : 0))
         this.Loaders.Push(() => this.Put(this.Scope, this.App.Global_Hotkeys ? 1 : 2))
 

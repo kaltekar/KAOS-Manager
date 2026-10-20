@@ -104,6 +104,9 @@ class CharacterStore {
                     Kept.Push(Name)
             Group["Characters"] := Kept
         }
+        for Key in ["Thumbnail Positions", "Client Possitions"] ; saved thumbnail and client window positions
+            if (this.Profile.Has(Key) && this.Profile[Key].Has(c.Name))
+                this.Profile[Key].Delete(c.Name)
         this.Save(List)
     }
 

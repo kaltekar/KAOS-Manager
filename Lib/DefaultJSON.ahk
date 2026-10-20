@@ -37,6 +37,7 @@
                 "ShowThumbnailTextOverlay": true,
                 "ThumbnailTextColor":"#FAC57A",
                 "ThumbnailTextSize": 12,
+                "ThumbnailTextPosition": "TopLeft",
                 "ThumbnailTextFont": "Gill Sans MT",
                 "ThumbnailTextMargins": {
                     "x": 15,

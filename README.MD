@@ -36,7 +36,7 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 2. Put `EVE-ALT-Preview.exe` in its own folder, for example on the desktop or in Documents. Do not use the Program Files folders, because the tool writes its settings file next to itself.
 3. Start `EVE-ALT-Preview.exe`. It creates `EVE-ALT-Preview.json` (app-wide settings) and a `profiles` folder with one file per profile in the same folder. Keep both next to the exe. To back up or share a profile, copy its file from `profiles`.
 4. A tray icon appears in the bottom right of the taskbar. Right-click it to reach the menu.
-5. Choose "Open" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
+5. Choose "Settings" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
 6. Add your characters under Characters and adjust the other sections as you like. Changes are saved as you make them.
 
 `Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows "Restart to apply changes" with a restart button in its top bar; the restart reopens the settings window where you were. If you close the window instead, the tool restarts by itself.`
@@ -95,8 +95,8 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 
 | Option | Description |
 | --- | --- |
-| Open | Opens the settings window |
 | Profiles | Switches to another profile (the tool reloads with that profile) |
+| Settings | Opens the settings window (also a double-click on the tray icon) |
 | Suspend Hotkeys | Deactivates the hotkeys |
 | Pause Live Previews | Toggles on/off. Stops drawing the live view of the clients in the thumbnails; the thumbnails keep their names and borders and can still be clicked to switch clients. The setting is saved and applies to all profiles |
 | Close all EVE Clients | Closes all open EVE windows |
@@ -104,12 +104,13 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 | Save Client Positions | Saves the current position of all EVE clients so that Restore Client Positions can restore them. <br> Positions are not saved automatically; save again after moving a client |
 | Save Thumbnail Positions | Saves the current thumbnail positions. Thumbnail positions are not saved automatically; save again after moving a thumbnail |
 | Reload | Restarts the tool, useful if problems occur |
-| About | Opens the About section of the settings window: version, credits and license |
 | Exit | Exits the program |
 
 ### Settings window
 
 The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Switching to another profile, or creating, copying or deleting one, loads it right away: EVE-ALT restarts and reopens the settings window on the same section. Sections under "This profile" belong to the selected profile; sections under "All profiles" apply to every profile.
+
+To go back (from a character or group to its list, or to the section you were in before), use the back arrow, Esc, Alt+Left or the mouse's back button.
 
 Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked by clicking the color swatch. Hotkeys can be typed (see the hotkey explanation below) or recorded with the record button, which captures the next key with its modifiers, or XButton1, XButton2 or the middle mouse button.
 
@@ -125,6 +126,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Inactive border color | Used for this character when borders on inactive clients are on (Thumbnails section) |
 | Never minimize | Keeps this client open when inactive clients are minimized, so its preview stays live |
 | Hide thumbnail | Doesn't show a thumbnail for this character |
+| Thumbnail position and size | Where this character's thumbnail appears and how big it is (X, Y, width, height). Empty fields use the New thumbnails default. "Save thumbnail positions" overwrites these with where the thumbnails currently are |
 | Hotkey groups | Shows which groups the character is in and its position; groups are edited in Hotkey groups |
 
 #### Hotkey groups (this profile)
@@ -134,7 +136,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Group list | Creates, opens and deletes hotkey groups. Each group needs a unique name |
 | Name | Renames the group |
 | Next client <br> Previous client | Hotkeys that cycle forwards and backwards through the group |
-| Cycle order | The characters in the group, activated from top to bottom. Add characters from the profile or by name, move them up or down, or remove them. Characters who aren't logged in are skipped |
+| Cycle order | The characters in the group, activated from top to bottom. Add everyone who's logged in, add characters from the profile or by name, move them up or down, or remove them. Characters who aren't logged in are skipped |
 
 #### Thumbnails (this profile)
 
@@ -143,7 +145,8 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Preview | Shows a thumbnail with the current settings |
 | Show character name | Shows or hides the character name on the thumbnail |
 | Font, size and color | Font (must be installed in Windows), size and color of the character name |
-| Margins | Distance of the name from the left and top edges of the thumbnail |
+| Name position | Top left, top right, bottom left, bottom right or centered |
+| Margins | Distance of the name from the thumbnail's edges (left or right, and top or bottom, depending on the name position) |
 | Highlight the active client | Colored frame around the thumbnail of the client in front: color, thickness, on or off |
 | Borders on inactive clients | A border around every other thumbnail: color, thickness, on or off. Per-character inactive border colors override the color |
 | Opacity | Thumbnail opacity in percent, 0-100 |

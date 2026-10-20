@@ -20,6 +20,7 @@ class HotkeyGroupsPage extends SettingsPage {
         this.Empty := this.Own(Ui.Label(G, "No hotkey groups yet. Create one with the + button.", Ui.C.Text2, Ui.C.List, 10, , "Center"), L)
 
         ;## Details view
+        this.BackBtn := this.Own(Ui.IconButton(G, Icons.arrow_left, "Back (Esc)", (*) => this.Back()), D)
         this.Crumb := this.Own(Ui.Label(G, "Hotkey groups", Ui.C.Text2, , 20, 400, "+0x100"), D)
         this.Crumb.OnEvent("Click", (*) => this.ShowList())
         Ui.Tip(G, this.Crumb, "Back to all groups")
@@ -41,6 +42,7 @@ class HotkeyGroupsPage extends SettingsPage {
         }
 
         this.OrderLabel := this.Own(Ui.Label(G, "Cycle order", , , 12, 600), D)
+        this.BtnAddOnline := this.Own(Ui.IconButton(G, Icons.users_plus, "Add everyone who's logged in", (*) => this.AddOnlineMembers()), D)
         this.BtnAddMember := this.Own(Ui.IconButton(G, Icons.user_plus, "Add characters", (*) => this.AddMemberMenu()), D)
         this.BtnUp := this.Own(Ui.IconButton(G, Icons.arrow_up, "Move up", (*) => this.MoveMember(-1)), D)
         this.BtnDown := this.Own(Ui.IconButton(G, Icons.arrow_down, "Move down", (*) => this.MoveMember(1)), D)
@@ -81,13 +83,20 @@ class HotkeyGroupsPage extends SettingsPage {
         this.View := "list"
     }
 
+    Back() {
+        if (this.View != "details")
+            return false
+        this.ShowList()
+        return true
+    }
+
     Refresh() {
         if (this.View = "details" && !this.Groups.Has(this.Sel))
             this.View := "list"
         this.FillGroups()
         if (this.View = "details")
             this.LoadDetails()
-        this.ReadOnly([this.BtnNew, this.BtnDelete, this.NameField, this.BtnAddMember, this.BtnUp, this.BtnDown, this.BtnRemoveMember])
+        this.ReadOnly([this.BtnNew, this.BtnDelete, this.NameField, this.BtnAddOnline, this.BtnAddMember, this.BtnUp, this.BtnDown, this.BtnRemoveMember])
         for Key, h in this.HkRows
             this.ReadOnly([h.Field, h.Rec, h.Clear])
         this.ShowView()
@@ -116,6 +125,8 @@ class HotkeyGroupsPage extends SettingsPage {
     }
 
     LayoutDetails(X, Y, W, H) {
+        Ui.Move(this.BackBtn, X, Y + 4, 32, 32)
+        X += 44, W -= 44
         CrumbW := Ui.TextWidth("Hotkey groups", 20) + 6
         Ui.Move(this.Crumb, X, Y, CrumbW, 40)
         Ui.Move(this.Chevron, X + CrumbW + 4, Y + 2, 24, 38)
@@ -125,7 +136,7 @@ class HotkeyGroupsPage extends SettingsPage {
         y := this.HkRows["BackwardsHotkey"].Row.Layout(X, y, W) + 22
         Ui.Move(this.OrderLabel, X, y, 200, 32)
         Bx := X + W - 32
-        for Btn in [this.BtnRemoveMember, this.BtnDown, this.BtnUp, this.BtnAddMember]
+        for Btn in [this.BtnRemoveMember, this.BtnDown, this.BtnUp, this.BtnAddMember, this.BtnAddOnline]
             Ui.Move(Btn, Bx, y, 32, 32), Bx -= 38
         y += 42
         Cols := [60, Max(160, W - 280), 220], Hx := X
@@ -293,6 +304,22 @@ class HotkeyGroupsPage extends SettingsPage {
             m.Add()
         m.Add("Type a name…", (*) => this.AddTypedMember())
         m.Show()
+    }
+
+    ; Adds every logged-in character who isn't in the group yet, in the order of the Characters list
+    AddOnlineMembers() {
+        InGroup := Map()
+        InGroup.CaseSense := false
+        for Name in this.Members
+            InGroup[Name] := true
+        Added := 0
+        for c in CharacterStore(this.App).Load()
+            if (c.Online && !InGroup.Has(c.Name))
+                this.Members.Push(c.Name), Added++
+        if !Added
+            return Ui.MsgBox("Everyone who's logged in is already in " this.Sel ".", "Add logged-in characters", "Iconi")
+        this.Changed()
+        this.FillMembers(this.Members.Length)
     }
 
     AddTypedMember() {

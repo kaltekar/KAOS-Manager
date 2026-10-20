@@ -83,8 +83,39 @@ class Ui {
                 try Ui.Scrollers[hWnd].OnScroll(uMsg, wParam)
                 return 0
             }
+            if (uMsg = 0x134) { ; WM_CTLCOLORLISTBOX: the open list of a drop-down
+                DllCall("SetTextColor", "Ptr", wParam, "UInt", Ui.ColorRef(Ui.C.Text))
+                DllCall("SetBkColor", "Ptr", wParam, "UInt", Ui.ColorRef(Ui.C.Field))
+                return Ui.Brush(Ui.C.Field)
+            }
+            ; Mouse back button (it arrives as APPCOMMAND_BROWSER_BACKWARD, passed up from child windows)
+            if (uMsg = 0x319 && ((lParam >> 16) & 0x0FFF) = 1 && IsObject(Ui.OnBack)) {
+                try Ui.OnBack.Call()
+                return 1
+            }
             return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
         }
+    }
+
+    ; Called for the mouse back button in any window set up with Ui.Init
+    static OnBack := ""
+
+    ; Solid brush per color, kept for the life of the app (for WM_CTLCOLOR* replies)
+    static Brush(Hex) {
+        static Brushes := Map()
+        if !Brushes.Has(Hex)
+            Brushes[Hex] := DllCall("CreateSolidBrush", "UInt", Ui.ColorRef(Hex), "Ptr")
+        return Brushes[Hex]
+    }
+
+    ; Dark drop-down: themed box, plus a dark scrollbar in its list (colors come from WM_CTLCOLORLISTBOX)
+    static DarkDDL(Ctrl) {
+        Ui.Theme(Ctrl.Hwnd, "DarkMode_CFD")
+        cbi := Buffer(A_PtrSize = 8 ? 64 : 52, 0)
+        NumPut("UInt", cbi.Size, cbi, 0)
+        if DllCall("GetComboBoxInfo", "Ptr", Ctrl.Hwnd, "Ptr", cbi)
+            Ui.Theme(NumGet(cbi, A_PtrSize = 8 ? 56 : 48, "Ptr"), "DarkMode_Explorer")
+        return Ctrl
     }
 
     ;## Painting

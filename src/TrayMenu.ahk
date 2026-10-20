@@ -19,9 +19,9 @@ Class TrayMenu {
         TrayMenu := This.TrayMenuObj
         TrayMenu.Delete() ; Delete the Default TrayMenu Items
 
-        TrayMenu.Add("Open", MenuHandler)
-        TrayMenu.Add() ; Seperator
         TrayMenu.Add("Profiles", Profiles_Submenu)
+        TrayMenu.Add() ; Seperator
+        TrayMenu.Add("Settings", MenuHandler)
         TrayMenu.Add() ; Seperator
         TrayMenu.Add("Suspend Hotkeys", MenuHandler)
         TrayMenu.Add("Pause Live Previews", (ItemName, *) => (This.ToggleLivePreviews(), TrayMenu.ToggleCheck(ItemName)))
@@ -43,10 +43,9 @@ Class TrayMenu {
         TrayMenu.Add()
         TrayMenu.Add("Save Thumbnail Positions", MenuHandler)
         TrayMenu.Add("Reload", (*) => Reload())
-        TrayMenu.Add("About", (*) => SettingsWindow.Open(This, "About"))
         TrayMenu.Add()
         TrayMenu.Add("Exit", (*) => ExitApp())
-        TrayMenu.Default := "Open"
+        TrayMenu.Default := "Settings" ; double-clicking the tray icon opens settings
 
         MenuHandler(ItemName, ItemPos, MyMenu) {
             If (ItemName = "Exit")
@@ -67,7 +66,7 @@ Class TrayMenu {
                 Sleep(500)
                 Reload()
             }
-            Else if (ItemName = "Open") {
+            Else if (ItemName = "Settings") {
                 SettingsWindow.Open(This)
             }
             Else If (ItemName = "Suspend Hotkeys") {

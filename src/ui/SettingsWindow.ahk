@@ -1,7 +1,7 @@
 ﻿; The settings window: profile bar at the top, sidebar of sections on the left and the selected
 ; section on the right. Each section is a SettingsPage subclass registered in Sections below.
 class SettingsWindow {
-    static Instance := ""
+    static Instance := "", AltLeft := false
     static SideW := 240, TopH := 56
 
     ; Sidebar layout: a one-element array is a heading, otherwise [page class, icon, title]
@@ -38,13 +38,22 @@ class SettingsWindow {
             App.NeedRestart := 0
         G := this.Gui := Gui("+Resize -DPIScale +OwnDialogs +MinSize" Ui.S(880) "x" Ui.S(640), SETTINGS_WINDOW_TITLE)
         Ui.Init(G)
+        this.History := []
+        Ui.OnBack := ObjBindMethod(this, "Back")
+        G.OnEvent("Escape", (*) => this.Back())
+        if !SettingsWindow.AltLeft {
+            HotIf((*) => IsObject(SettingsWindow.Instance) && WinActive("ahk_id " SettingsWindow.Instance.Gui.Hwnd))
+            Hotkey("!Left", (*) => SettingsWindow.Instance.Back())
+            HotIf()
+            SettingsWindow.AltLeft := true
+        }
 
         ; Top bar
         this.Badge := Ui.Label(G, "ALT", Ui.C.Accent, , 11, 700)
         this.AppTitle := Ui.Label(G, APP_NAME, , , 10)
         this.ProfileIcon := Ui.Glyph(G, Icons.user_circle, , Ui.C.Text2, 14)
         this.ProfileDDL := G.Add("DDL", "Background" Ui.C.Field)
-        Ui.Theme(this.ProfileDDL.Hwnd, "DarkMode_CFD")
+        Ui.DarkDDL(this.ProfileDDL)
         Ui.Tip(G, this.ProfileDDL, "Active profile")
         this.ProfileDDL.OnEvent("Change", (*) => this.SwitchProfile(this.ProfileDDL.Text))
         this.BtnNew := Ui.IconButton(G, Icons.plus, "New profile", (*) => this.NewProfile(false))
@@ -101,9 +110,25 @@ class SettingsWindow {
         ExitApp()
     }
 
+    ; Selects a section from the sidebar; the section left is remembered for Back()
     Select(Page, *) {
         if (this.Current == Page)
             return
+        if IsObject(this.Current)
+            this.History.Push(this.Current)
+        this.ShowPage(Page)
+    }
+
+    ; Back: a details view returns to its list first, otherwise the previously visited section opens.
+    ; Bound to the back buttons, Esc, Alt+Left and the mouse back button
+    Back(*) {
+        if (IsObject(this.Current) && this.Current.Back())
+            return
+        if this.History.Length
+            this.ShowPage(this.History.Pop())
+    }
+
+    ShowPage(Page) {
         if IsObject(this.Current)
             this.Current.Show(false), this.Current.Nav.Spec.Selected := false, this.Current.Nav.Redraw()
         this.Current := Page
@@ -228,7 +253,7 @@ class SettingsWindow {
             if Ui.Drawers.Has(Hwnd)
                 Ui.Drawers.Delete(Hwnd)
         this.Gui.Destroy()
-        SettingsWindow.Instance := ""
+        SettingsWindow.Instance := "", Ui.OnBack := ""
         if (this.App.NeedRestart)
             Reload()
     }
@@ -245,6 +270,7 @@ class SettingsPage {
         Ui.Init(G)
         Ui.Theme(G.Hwnd, "DarkMode_Explorer") ; dark scrollbar
         Ui.Scrollers[G.Hwnd] := this
+        G.OnEvent("Escape", (*) => Win.Back())
         this.Build()
         Ui.Stack(G)
     }
@@ -425,6 +451,11 @@ class SettingsPage {
         if this.ProfileScoped
             this.ReadOnly(this.Bound)
         this.AfterSet()
+    }
+
+    ; Returns true when the page handled Back itself (for example by leaving a details view)
+    Back() {
+        return false
     }
 
     Build() {

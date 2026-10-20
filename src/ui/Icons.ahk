@@ -59,4 +59,5 @@ class Icons {
     static folder := Chr(0xEAAD)
     static folder_open := Chr(0xFAF7)
     static color_picker := Chr(0xEBE6)
+    static users_plus := Chr(0xFA0F)
 }

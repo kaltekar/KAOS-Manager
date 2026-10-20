@@ -166,6 +166,15 @@ class Propertys extends TrayMenu {
         get => convertToHex(This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailTextColor"])
         set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailTextColor"] := convertToHex(Trim(value, "`n "))
     }
+    ; Where the character name sits on the thumbnail: TopLeft, TopRight, BottomLeft, BottomRight or Center
+    ThumbnailTextPosition {
+        get {
+            Pos := This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"].Get("ThumbnailTextPosition", "TopLeft")
+            return RegExMatch(Pos, "^(TopLeft|TopRight|BottomLeft|BottomRight|Center)$") ? Pos : "TopLeft"
+        }
+        set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ThumbnailTextPosition"] := value
+    }
+
     ShowThumbnailTextOverlay {
         get => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ShowThumbnailTextOverlay"]
         set => This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Settings"]["ShowThumbnailTextOverlay"] := value

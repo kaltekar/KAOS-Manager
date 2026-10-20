@@ -83,7 +83,10 @@ Class ThumbWindow extends Propertys {
             }
         }
 
-        ThumbTitle := ThumbObj["TextOverlay"].Add("Text", "vOverlayText w" This.ThumbnailStartLocation["width"], Win_Title)
+        Pos := This.ThumbnailTextPosition
+        ThumbTitle := ThumbObj["TextOverlay"].Add("Text", "vOverlayText w" This.ThumbnailStartLocation["width"] (InStr(Pos, "Right") ? " Right" : Pos = "Center" ? " Center" : ""), Win_Title)
+        ; The overlay is resized with the thumbnail; keep the name in its corner (or centered) each time
+        ThumbObj["TextOverlay"].OnEvent("Size", ObjBindMethod(This, "PlaceThumbnailText", Pos))
         ;Sets a Color for the Text Control to make it also invisible, same as background color
         ThumbTitle.Opt("+Background040101")
 
@@ -355,6 +358,15 @@ Class ThumbWindow extends Propertys {
             ThumbObj["Thumbnail"].Update()
         }
         SetTimer(This.Save_Settings_Delay_Timer, -200)
+    }
+
+    ; Puts the name label in its corner of the overlay, or centers it. W and H are the overlay's size
+    PlaceThumbnailText(Pos, Overlay, MinMax, W, H) {
+        Ctrl := Overlay["OverlayText"]
+        Ctrl.GetPos(, , , &Th)
+        Mx := Overlay.MarginX, My := Overlay.MarginY
+        Y := InStr(Pos, "Bottom") ? H - Th - My : Pos = "Center" ? (H - Th) // 2 : My
+        Ctrl.Move(Pos = "Center" ? 0 : Mx, Max(0, Y), Pos = "Center" ? W : Max(1, W - 2 * Mx))
     }
 
     ShowThumb(EVEWindowHwnd, HideOrShow) {

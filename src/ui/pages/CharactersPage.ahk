@@ -32,6 +32,7 @@ class CharactersPage extends SettingsPage {
         this.Empty := this.Own(Ui.Label(G, "No characters match your search.", Ui.C.Text2, Ui.C.List, 10, , "Center"), L)
 
         ;## Details view
+        this.BackBtn := this.Own(Ui.IconButton(G, Icons.arrow_left, "Back (Esc)", (*) => this.Back()), D)
         this.Crumb := this.Own(Ui.Label(G, "Characters", Ui.C.Text2, , 20, 400, "+0x100"), D)
         this.Crumb.OnEvent("Click", (*) => this.ShowList())
         Ui.Tip(G, this.Crumb, "Back to all characters")
@@ -63,6 +64,14 @@ class CharactersPage extends SettingsPage {
         this.NeverMinToggle := this.RNeverMin.Add(Ui.Toggle(G, 0, (c) => this.SetFlag("NeverMinimize", c.Value)), 40, 20)
         this.RHidden := SettingsRow(this, Icons.eye_off, "Hide thumbnail", "Don't show a thumbnail for this character", D)
         this.HiddenToggle := this.RHidden.Add(Ui.Toggle(G, 0, (c) => this.SetFlag("Hidden", c.Value)), 40, 20)
+        ; Saved thumbnail rectangle (profile "Thumbnail Positions"); empty uses the New thumbnails default
+        this.RThumb := SettingsRow(this, Icons.dimensions, "Thumbnail position and size", "Empty uses the New thumbnails default", D)
+        this.ThumbReset := this.RThumb.Add(Ui.IconButton(G, Icons.arrow_back_up, "Clear the saved position and size", (*) => this.SetThumbRect(""), true, Ui.C.Card), 32, 32)
+        this.ThumbFields := Map()
+        for Key in ["height", "width", "y", "x"] {
+            this.ThumbFields[Key] := this.RThumb.Add(Ui.Field(G, "", (*) => this.ThumbTyped()), 64, 32)
+            this.RThumb.Add(Ui.Label(G, StrUpper(SubStr(Key, 1, 1)), Ui.C.Text2, Ui.C.Card, 10, , "Right"), 16, 24)
+        }
         this.RGroups := SettingsRow(this, Icons.arrows_shuffle, "Hotkey groups", "Groups are edited in the Hotkey groups section", D)
         this.GroupsText := this.RGroups.Add(Ui.Label(G, "", Ui.C.Text2, Ui.C.Card, 10, , "Right"), 300, 24)
 
@@ -124,6 +133,8 @@ class CharactersPage extends SettingsPage {
     }
 
     LayoutDetails(X, Y, W, H) {
+        Ui.Move(this.BackBtn, X, Y + 4, 32, 32)
+        X += 44, W -= 44
         CrumbW := Ui.TextWidth("Characters", 20) + 6
         NameW := Min(Ui.TextWidth(this.Sel.Name, 20, 600) + 8, W - CrumbW - 200)
         Ui.Move(this.Crumb, X, Y, CrumbW, 40)
@@ -138,6 +149,7 @@ class CharactersPage extends SettingsPage {
             y := this.ColorUi[Key].Row.Layout(X, y, W) + 4
         y := this.RNeverMin.Layout(X, y + 8, W) + 4
         y := this.RHidden.Layout(X, y, W) + 4
+        y := this.RThumb.Layout(X, y, W) + 4
         y := this.RGroups.Layout(X, y, W)
         for c in this.DCtrls
             c.Redraw()
@@ -146,6 +158,13 @@ class CharactersPage extends SettingsPage {
 
     ProfileChanged() {
         this.View := "list"
+    }
+
+    Back() {
+        if (this.View != "details")
+            return false
+        this.ShowList()
+        return true
     }
 
     Refresh() {
@@ -296,14 +315,63 @@ class CharactersPage extends SettingsPage {
         for g in c.Groups
             Groups .= (Groups = "" ? "" : ", ") g.Group " (" Ordinal(g.Pos) ")"
         this.GroupsText.Text := Groups = "" ? "None" : Groups
+        Rect := this.ThumbRect(c.Name)
+        for Key, f in this.ThumbFields {
+            f.Value := IsObject(Rect) ? Rect[Key] : ""
+            Hint := String(this.App.ThumbnailStartLocation[Key])
+            SendMessage(0x1501, 1, StrPtr(Hint), f) ; EM_SETCUEBANNER: shows the default while empty
+        }
         ReadOnly := this.IsDefaultProfile
-        for Ctrl in [this.HkField, this.HkBtn, this.HkClear, this.NeverMinToggle, this.HiddenToggle]
+        for Ctrl in [this.HkField, this.HkBtn, this.HkClear, this.NeverMinToggle, this.HiddenToggle, this.ThumbReset]
             Ctrl.Enabled := !ReadOnly
+        for Key, f in this.ThumbFields
+            f.Enabled := !ReadOnly
         for Key, u in this.ColorUi
             u.Hex.Enabled := !ReadOnly, u.Swatch.Enabled := !ReadOnly, u.Reset.Enabled := !ReadOnly
         this.Loading := false
 
         Ordinal(n) => n ((Mod(n, 100) >= 11 && Mod(n, 100) <= 13) ? "th" : Mod(n, 10) = 1 ? "st" : Mod(n, 10) = 2 ? "nd" : Mod(n, 10) = 3 ? "rd" : "th")
+    }
+
+    Positions => this.App._JSON["_Profiles"][this.App.LastUsedProfile]["Thumbnail Positions"]
+
+    ThumbRect(Name) => this.Positions.Has(Name) ? this.Positions[Name] : ""
+
+    ; Stores the four fields once they're all whole numbers (size at least the minimum size);
+    ; clearing all four removes the saved rectangle
+    ThumbTyped() {
+        if this.Loading
+            return
+        v := Map(), Empty := 0
+        for Key, f in this.ThumbFields {
+            t := Trim(f.Value)
+            if (t = "")
+                Empty++
+            else if !IsInteger(t)
+                return
+            v[Key] := t
+        }
+        if (Empty = 4)
+            return this.SetThumbRect("")
+        if (Empty || v["width"] < this.App.ThumbnailMinimumSize["width"] || v["height"] < this.App.ThumbnailMinimumSize["height"])
+            return
+        this.SetThumbRect(Map("x", v["x"] + 0, "y", v["y"] + 0, "width", v["width"] + 0, "height", v["height"] + 0))
+    }
+
+    SetThumbRect(Rect, *) {
+        Name := this.Sel.Name
+        if IsObject(Rect)
+            this.Positions[Name] := Rect
+        else {
+            if this.Positions.Has(Name)
+                this.Positions.Delete(Name)
+            this.Loading := true
+            for Key, f in this.ThumbFields
+                f.Value := ""
+            this.Loading := false
+        }
+        this.Store.Changed()
+        this.Win.Changed()
     }
 
     SetHotkey(Key, UpdateField := true) {

@@ -1,5 +1,8 @@
 ﻿; Thumbnails: how this profile's thumbnails look, with a preview at the top
 class ThumbnailsPage extends SettingsPage {
+    static PosKeys := ["TopLeft", "TopRight", "BottomLeft", "BottomRight", "Center"]
+    static PosNames := ["Top left", "Top right", "Bottom left", "Bottom right", "Centered"]
+
     Build() {
         G := this.G, this.ProfileScoped := true
         this.AddHeader()
@@ -16,6 +19,17 @@ class ThumbnailsPage extends SettingsPage {
         this.BindColor(r, "ThumbnailTextColor")
         this.BindNumber(r, "ThumbnailTextSize", 56, true, 1)
         this.BindText(r, "ThumbnailTextFont", 170)
+        r := this.RPos := SettingsRow(this, "", "Name position")
+        this.PosDDL := r.Add(Ui.DarkDDL(G.Add("DDL", "Background" Ui.C.Field, ThumbnailsPage.PosNames)), 200, 30)
+        this.PosDDL.OnEvent("Change", (c, *) => this.Set("ThumbnailTextPosition", ThumbnailsPage.PosKeys[c.Value]))
+        this.Loaders.Push(() => this.Put(this.PosDDL, IndexOf(ThumbnailsPage.PosKeys, this.App.ThumbnailTextPosition)))
+        this.Bound.Push(this.PosDDL)
+        IndexOf(Arr, v) {
+            for i, x in Arr
+                if (x = v)
+                    return i
+            return 1
+        }
         r := this.RMargins := SettingsRow(this, "", "Margins")
         this.BindNumber(r, ["ThumbnailTextMargins", "y"], 56)
         this.RowCaption(r, "Top", 34)
@@ -73,6 +87,7 @@ class ThumbnailsPage extends SettingsPage {
         y += 182
         y := this.RName.Layout(X, y, W) + 4
         y := this.RFont.Layout(X, y, W) + 4
+        y := this.RPos.Layout(X, y, W) + 4
         y := this.RMargins.Layout(X, y, W) + 12
         y := this.RHighlight.Layout(X, y, W) + 4
         y := this.RInactive.Layout(X, y, W) + 12
@@ -103,7 +118,11 @@ class ThumbnailsPage extends SettingsPage {
             Mx := IsInteger(App.ThumbnailTextMargins["x"]) ? App.ThumbnailTextMargins["x"] : 15
             My := IsInteger(App.ThumbnailTextMargins["y"]) ? App.ThumbnailTextMargins["y"] : 5
             Col := Valid(App.ThumbnailTextColor) ? App.ThumbnailTextColor : "fac57a"
-            Ui.Text(hdc, "Character name", Ui.S(Mx), Ui.S(My), w, h, Col, Ui.Font(App.ThumbnailTextFont, Size, 500), 0x8820) ; top-left, single line
+            Pos := App.ThumbnailTextPosition, Flags := 0x8820 ; single line, no prefix, ellipsis
+            Flags |= InStr(Pos, "Right") ? 0x2 : Pos = "Center" ? 0x1 : 0 ; DT_RIGHT, DT_CENTER
+            Flags |= InStr(Pos, "Bottom") ? 0x8 : Pos = "Center" ? 0x4 : 0 ; DT_BOTTOM, DT_VCENTER
+            Inset := Pos = "Center" ? [0, 0] : [Ui.S(Mx), Ui.S(My)]
+            Ui.Text(hdc, "Character name", Inset[1], Inset[2], w - Inset[1], h - Inset[2], Col, Ui.Font(App.ThumbnailTextFont, Size, 500), Flags)
         }
         Valid(Hex) => RegExMatch(Hex, "^[0-9A-Fa-f]{6}$")
     }
