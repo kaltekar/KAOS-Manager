@@ -6,6 +6,7 @@
         "Global_Hotkeys": 1,
         "LastUsedProfile": "Default",
         "Minimize_Delay": 100,
+        "PauseLivePreviews": false,
         "ThumbnailStartLocation": {
             "x": 20,
             "y": 20,

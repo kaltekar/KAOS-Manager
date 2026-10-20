@@ -2,9 +2,6 @@
 
 
 Class ThumbWindow extends Propertys {   
-    ; Set from the tray menu; while true the live window view is not drawn (not saved, resets on restart)
-    LivePreviewsPaused := 0
-
     Create_Thumbnail(Win_Hwnd, Win_Title) {
         ThumbObj := Map()
         
@@ -49,7 +46,7 @@ Class ThumbWindow extends Propertys {
         ThumbObj["Thumbnail"].Source := [0, 0, W, H]
         ThumbObj["Thumbnail"].Destination := [0, 0, This.ThumbnailStartLocation["width"], This.ThumbnailStartLocation["height"]]
         ThumbObj["Thumbnail"].SourceClientAreaOnly := True
-        ThumbObj["Thumbnail"].Visible := !This.LivePreviewsPaused
+        ThumbObj["Thumbnail"].Visible := !This.PauseLivePreviews
         ThumbObj["Thumbnail"].Opacity := 255
         ThumbObj["Thumbnail"].Update()
 
@@ -352,11 +349,12 @@ Class ThumbWindow extends Propertys {
     ; Stops or resumes drawing the live window view in every thumbnail. The thumbnail windows, names and
     ; borders stay, so clicking a thumbnail still switches clients
     ToggleLivePreviews() {
-        This.LivePreviewsPaused := !This.LivePreviewsPaused
+        This.PauseLivePreviews := !This.PauseLivePreviews
         for EVEHwnd, ThumbObj in This.ThumbWindows.OwnProps() {
-            ThumbObj["Thumbnail"].Visible := !This.LivePreviewsPaused
+            ThumbObj["Thumbnail"].Visible := !This.PauseLivePreviews
             ThumbObj["Thumbnail"].Update()
         }
+        SetTimer(This.Save_Settings_Delay_Timer, -200)
     }
 
     ShowThumb(EVEWindowHwnd, HideOrShow) {

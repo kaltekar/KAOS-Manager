@@ -60,6 +60,11 @@ class Propertys extends TrayMenu {
         set => This._JSON["global_Settings"]["ThumbnailSnap"] := Value
     }
 
+    PauseLivePreviews {
+        get => This._JSON["global_Settings"]["PauseLivePreviews"]
+        set => This._JSON["global_Settings"]["PauseLivePreviews"] := value
+    }
+
     Global_Hotkeys {
         get => This._JSON["global_Settings"]["Global_Hotkeys"]
         set => This._JSON["global_Settings"]["Global_Hotkeys"] := value

@@ -25,6 +25,8 @@ Class TrayMenu extends Settings_Gui {
         TrayMenu.Add() ; Seperator
         TrayMenu.Add("Suspend Hotkeys", MenuHandler)
         TrayMenu.Add("Pause Live Previews", (ItemName, *) => (This.ToggleLivePreviews(), TrayMenu.ToggleCheck(ItemName)))
+        if (This.PauseLivePreviews)
+            TrayMenu.Check("Pause Live Previews")
         TrayMenu.Add()
         TrayMenu.Add()
         TrayMenu.Add("Close all EVE Clients", (*) => This.CloseAllEVEWindows())
