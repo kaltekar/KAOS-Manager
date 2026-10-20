@@ -39,7 +39,7 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 5. Choose "Open" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
 6. Add your characters under Characters and adjust the other sections as you like. Changes are saved as you make them.
 
-`Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows a banner with a restart button, and the tool restarts by itself when you close the window.`
+`Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows "Restart to apply changes" with a restart button in its top bar, and the tool restarts by itself when you close the window.`
 
 ### Upgrading from EVE-X Preview
 

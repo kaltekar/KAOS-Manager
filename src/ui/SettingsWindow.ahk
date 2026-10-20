@@ -63,11 +63,11 @@ class SettingsWindow {
             this.SideItems.Push(Page.Nav), this.Pages.Push(Page)
         }
 
-        ; Restart banner
+        ; Restart notice: a chip in the top bar, so it never takes space from a section
         this.BannerCard := Ui.Card(G)
-        this.BannerIcon := Ui.Glyph(G, Icons.alert_triangle, Ui.C.Card, Ui.C.Warn, 13)
-        this.BannerText := Ui.Label(G, "Some changes take effect after EVE-ALT restarts", , Ui.C.Card)
-        this.BannerBtn := Ui.IconButton(G, Icons.refresh, "Restart EVE-ALT now", (*) => Reload(), false, Ui.C.Card)
+        this.BannerIcon := Ui.Glyph(G, Icons.alert_triangle, Ui.C.Card, Ui.C.Warn, 11)
+        this.BannerText := Ui.Label(G, "Restart to apply changes", , Ui.C.Card, 9.5)
+        this.BannerBtn := Ui.IconButton(G, Icons.refresh, "Some changes take effect after EVE-ALT restarts. Restart now", (*) => Reload(), true, Ui.C.Card)
 
         Ui.Stack(G)
         G.OnEvent("Size", (g, MinMax, w, h) => MinMax = -1 ? 0 : this.Layout(w, h))
@@ -107,7 +107,21 @@ class SettingsWindow {
             Ui.Move(Btn, x, 12, 32, 32), x -= 38
         Ui.Move(this.ProfileDDL, x - 214, 15, 220, 300)
         Ui.Move(this.ProfileIcon, x - 246, 12, 28, 32)
+        Restart := this.App.NeedRestart ? true : false
+        for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
+            c.Visible := Restart
+        if Restart {
+            Bw := 228, Bx := x - 246 - 16 - Bw
+            Ui.Move(this.BannerCard, Bx, 10, Bw, 36)
+            Ui.Move(this.BannerIcon, Bx + 8, 11, 24, 34)
+            Ui.Move(this.BannerText, Bx + 36, 14, Bw - 76, 28)
+            Ui.Move(this.BannerBtn, Bx + Bw - 34, 12, 32, 32)
+        }
         Ui.Move(this.TopLine, 0, TopH - 1, W, 1)
+        ; Repaint the whole top bar: moving its right-aligned controls otherwise leaves stale pixels behind
+        rc := Buffer(16)
+        NumPut("Int", 0, "Int", 0, "Int", w, "Int", Ui.S(TopH), rc)
+        DllCall("RedrawWindow", "Ptr", this.Gui.Hwnd, "Ptr", rc, "Ptr", 0, "UInt", 0x485) ; RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW
 
         y := TopH + 6
         for Item in this.SideItems {
@@ -117,19 +131,7 @@ class SettingsWindow {
                 Ui.Move(Item, 8, y, SideW - 16, 38), y += 40
         }
 
-        Banner := this.App.NeedRestart ? 56 : 0
-        for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
-            c.Visible := Banner > 0
-        X := SideW + 16, Y := TopH + 18, CW := W - X - 12, CH := H - Y - 12 - Banner
-        if Banner {
-            By := H - 12 - 46
-            Ui.Move(this.BannerCard, X, By, CW - 16, 46)
-            Ui.Move(this.BannerIcon, X + 14, By + 1, 28, 44)
-            Ui.Move(this.BannerText, X + 50, By + 8, CW - 130, 30)
-            Ui.Move(this.BannerBtn, X + CW - 16 - 46, By + 7, 32, 32)
-            for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
-                c.Redraw()
-        }
+        X := SideW + 16, Y := TopH + 18, CW := W - X - 12, CH := H - Y - 12
         if IsObject(this.Current) {
             this.Current.Rect := [X, Y, CW, CH]
             Ui.Move(this.Current.G, X, Y, CW, CH)
