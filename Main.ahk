@@ -25,6 +25,8 @@ A_MaxHotKeysPerInterval := 10000
 ; Application identity
 APP_NAME := "EVE-ALT Preview"
 APP_SUBTITLE := "Alt Locator Tool"
+APP_VERSION := "1.2.0"
+;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 SETTINGS_WINDOW_TITLE := APP_NAME " - Settings"
 SETTINGS_FILE := "EVE-ALT-Preview.json"
 ; Settings file used by EVE-X Preview, copied to SETTINGS_FILE on first start
@@ -34,7 +36,6 @@ LEGACY_SETTINGS_FILE := "EVE-X-Preview.json"
 TODO #########################
 */
 
-;@Ahk2Exe-Let U_version = 1.1.0
 ;@Ahk2Exe-SetVersion %U_version%
 ;@Ahk2Exe-SetFileVersion %U_version%
 ;@Ahk2Exe-SetCopyright (c) 2024 g0nzo83; (c) 2026 Kaltekar

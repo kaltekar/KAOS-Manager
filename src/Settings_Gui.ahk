@@ -28,6 +28,7 @@
         ;Creates the Controls
         This.Global_Settings(), This.Profile_Settings(), This.ClientSettings_Ctrl(), This.Custom_ColorsCtrl()
         This.Hotkey_GroupsCtrl(), This.HotkeysCtrl(), This.ThumbnailSettings_Ctrl(), This.Thumbnail_visibilityCtrl()
+        This.ApplyDarkTheme(This.S_Gui)
 
         This.S_Gui.Show("AutoSize Center")
         This._Button_Load()
@@ -691,6 +692,45 @@
         This.S_Gui.Controls.Profile_Settings.PsDDL["Thumbnail Visibility"] := Thumbnail_visibility
         for k, v in This.S_Gui.Controls.Profile_Settings.PsDDL["Thumbnail Visibility"]
             v.Visible := 0
+    }
+
+    ; Dark theme for the settings window, matching the EVE-ALT icon colors
+    static Theme := { Back: "14181D", Field: "1E252C", Text: "D5DCE2", Accent: "58C4DC" }
+
+    ApplyDarkTheme(GuiObj) {
+        T := Settings_Gui.Theme
+        ; Dark mode for this process's menus and scrollbars (uxtheme ordinals 135 SetPreferredAppMode, 136 FlushMenuThemes; Windows 10 1903+)
+        try {
+            hUxTheme := DllCall("LoadLibrary", "Str", "uxtheme", "Ptr")
+            DllCall(DllCall("GetProcAddress", "Ptr", hUxTheme, "Ptr", 135, "Ptr"), "Int", 2) ; ForceDark
+            DllCall(DllCall("GetProcAddress", "Ptr", hUxTheme, "Ptr", 136, "Ptr"))
+        }
+        ; Dark title bar (DWMWA_USE_IMMERSIVE_DARK_MODE), then SWP_FRAMECHANGED so an already created frame picks it up
+        try {
+            DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", GuiObj.Hwnd, "Int", 20, "Int*", 1, "Int", 4)
+            DllCall("SetWindowPos", "Ptr", GuiObj.Hwnd, "Ptr", 0, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x27)
+        }
+
+        ; Windows 11 has a complete dark control theme; Windows 10 only has partial ones
+        Win11 := VerCompare(A_OSVersion, "10.0.22000") >= 0
+        GuiObj.BackColor := T.Back
+        for Ctrl in GuiObj {
+            switch Ctrl.Type {
+                case "Edit", "DDL", "ListView":
+                    Ctrl.Opt("+Background" T.Field)
+                    Ctrl.SetFont("c" T.Text)
+                    SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : Ctrl.Type = "DDL" ? "DarkMode_CFD" : "DarkMode_Explorer")
+                    if (Ctrl.Type = "ListView")
+                        SetTheme(SendMessage(0x101F, 0, 0, Ctrl), Win11 ? "DarkMode_DarkTheme" : "DarkMode_ItemsView") ; LVM_GETHEADER
+                case "Button", "CheckBox", "Radio", "GroupBox":
+                    Ctrl.SetFont("c" T.Text)
+                    SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : "DarkMode_Explorer")
+                default:
+                    Ctrl.SetFont("c" T.Text)
+            }
+        }
+
+        SetTheme(hwnd, Name) => DllCall("uxtheme\SetWindowTheme", "Ptr", hwnd, "Str", Name, "Ptr", 0)
     }
 
     On_WM_MOUSEMOVE(wParam, lParam, msg, Hwnd) {

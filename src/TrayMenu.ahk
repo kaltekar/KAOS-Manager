@@ -40,6 +40,7 @@ Class TrayMenu extends Settings_Gui {
         TrayMenu.Add()
         TrayMenu.Add("Save Thumbnail Positions", MenuHandler)
         TrayMenu.Add("Reload", (*) => Reload())
+        TrayMenu.Add("About", (*) => This.AboutGui())
         TrayMenu.Add()
         TrayMenu.Add("Exit", (*) => ExitApp())
         TrayMenu.Default := "Open"
@@ -76,6 +77,31 @@ Class TrayMenu extends Settings_Gui {
             }
 
         }
+    }
+
+    AboutGui() {
+        static AboutTitle := "About " APP_NAME
+        if WinExist(AboutTitle) {
+            WinActivate(AboutTitle)
+            return
+        }
+        AboutWin := Gui("+OwnDialogs -MinimizeBox -MaximizeBox", AboutTitle)
+        AboutWin.MarginX := 20, AboutWin.MarginY := 16
+        AboutWin.Add("Picture", "w48 h48 Icon1 Section", A_IsCompiled ? A_ScriptFullPath : A_ScriptDir "\Icon.ico")
+        AboutWin.SetFont("s14 w700")
+        AboutWin.Add("Text", "ys+2", APP_NAME)
+        AboutWin.SetFont("s10 w400")
+        Subtitle := AboutWin.Add("Text", "xp y+0", APP_SUBTITLE)
+        AboutWin.SetFont("s9")
+        AboutWin.Add("Text", "xs y+18", "Version " APP_VERSION)
+        AboutWin.Add("Text", "xs y+10 w320", "An independent fork of EVE-X Preview by g0nzo83, which follows the approach of EVE-O Preview.")
+        AboutWin.Add("Text", "xs y+10 w320", "Released under the MIT License. See LICENSE and NOTICE for details.")
+        AboutWin.Add("Button", "xs+240 y+16 w80 Default", "OK").OnEvent("Click", (*) => AboutWin.Destroy())
+        AboutWin.OnEvent("Close", (*) => AboutWin.Destroy())
+        AboutWin.OnEvent("Escape", (*) => AboutWin.Destroy())
+        This.ApplyDarkTheme(AboutWin)
+        Subtitle.SetFont("c" Settings_Gui.Theme.Accent)
+        AboutWin.Show("AutoSize Center")
     }
 
     CloseAllEVEWindows(*) {
