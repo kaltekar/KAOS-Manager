@@ -75,7 +75,7 @@ class Ui {
             if (uMsg = 0x4E && NumGet(lParam, 2 * A_PtrSize, "Int") = -109) { ; WM_NOTIFY, LVN_BEGINDRAG
                 hCtrl := NumGet(lParam, 0, "Ptr")
                 if Ui.Draggers.Has(hCtrl) {
-                    SetTimer(Ui._DragRows.Bind(hCtrl, NumGet(lParam, 3 * A_PtrSize, "Int") + 1), -1) ; NMLISTVIEW.iItem
+                    SetTimer(ObjBindMethod(Ui, "_DragRows", hCtrl, NumGet(lParam, 3 * A_PtrSize, "Int") + 1), -1) ; NMLISTVIEW.iItem
                     return 0
                 }
             }
@@ -391,14 +391,24 @@ class Ui {
         Ui.Draggers[LV.Hwnd] := { LV: LV, OnDrop: OnDrop }
     }
 
+    ; Mouse y in the list's client area while the left button is held, "" once it's released.
+    ; Replaceable, so tests can play a drag back
+    static DragMouseY := Ui._DragMouseY
+
+    static _DragMouseY(hLV) {
+        if !GetKeyState("LButton", "P")
+            return ""
+        pt := Buffer(8)
+        DllCall("GetCursorPos", "Ptr", pt)
+        DllCall("ScreenToClient", "Ptr", hLV, "Ptr", pt)
+        return NumGet(pt, 4, "Int")
+    }
+
     ; Follows the mouse while a row is dragged, showing where it will go, and scrolls near the edges
     static _DragRows(hLV, From) {
         d := Ui.Draggers[hLV], LV := d.LV
-        pt := Buffer(8), cr := Buffer(16)
-        while GetKeyState("LButton", "P") {
-            DllCall("GetCursorPos", "Ptr", pt)
-            DllCall("ScreenToClient", "Ptr", hLV, "Ptr", pt)
-            y := NumGet(pt, 4, "Int")
+        cr := Buffer(16)
+        while ((y := Ui.DragMouseY(hLV)) != "") {
             DllCall("GetClientRect", "Ptr", hLV, "Ptr", cr)
             if (y < Ui.S(12))
                 SendMessage(0x115, 0, 0, LV) ; WM_VSCROLL, SB_LINEUP
