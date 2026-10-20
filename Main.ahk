@@ -10,6 +10,7 @@
 #Include <../src/SettingsStore>
 #Include <../src/ui/Icons>
 #Include <../src/ui/Ui>
+#Include <../src/ui/Pickers>
 #Include <../src/ui/CharacterStore>
 #Include <../src/ui/SettingsWindow>
 #Include <../src/ui/pages/CharactersPage>

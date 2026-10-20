@@ -60,4 +60,7 @@ class Icons {
     static folder_open := Chr(0xFAF7)
     static color_picker := Chr(0xEBE6)
     static users_plus := Chr(0xFA0F)
+    static grip_vertical := Chr(0xEC01)
+    static letter_case := Chr(0xEEA5)
+    static arrows_move := Chr(0xF22F)
 }

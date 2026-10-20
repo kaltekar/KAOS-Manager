@@ -51,6 +51,7 @@ class HotkeyGroupsPage extends SettingsPage {
         for Name in ["#", "Character", "Status"]
             this.MHeads.Push(this.Own(Ui.Label(G, Name, Ui.C.Text2, , 9), D))
         this.MLV := this.Own(Ui.List(G, ["#", "Character", "Status"], ObjBindMethod(this, "MemberCells")), D)
+        Ui.DragRows(this.MLV, ObjBindMethod(this, "DropMember"))
         this.MEmpty := this.Own(Ui.Label(G, "No characters in this group yet.", Ui.C.Text2, Ui.C.List, 10, , "Center"), D)
     }
 
@@ -254,7 +255,13 @@ class HotkeyGroupsPage extends SettingsPage {
         if (Row > this.Members.Length)
             return ""
         Name := this.Members[Row], On := this.Online.Has(Name)
-        return [{ Text: Row, Color: Ui.C.Text2 }, On ? Name : { Text: Name, Color: Ui.C.Text2 }
+        ReadOnly := this.IsDefaultProfile
+        Num(hdc, L, T, R, B) {
+            if !ReadOnly ; drag handle
+                Ui.Icon(hdc, Icons.grip_vertical, L - Ui.S(6), T, L + Ui.S(10), B, Ui.C.Offline, 10)
+            Ui.Text(hdc, Row, L + Ui.S(12), T, R, B, Ui.C.Text2, Ui.Font(Ui.FontName, 10))
+        }
+        return [Num, On ? Name : { Text: Name, Color: Ui.C.Text2 }
               , On ? "Logged in" : { Text: "Not logged in, skipped", Color: Ui.C.Text2 }]
     }
 
@@ -340,6 +347,16 @@ class HotkeyGroupsPage extends SettingsPage {
         if (!Row || To < 1 || To > this.Members.Length)
             return
         Name := this.Members.RemoveAt(Row)
+        this.Members.InsertAt(To, Name)
+        this.Changed()
+        this.FillMembers(To)
+    }
+
+    ; A member was dragged to a new place in the cycle order
+    DropMember(From, To) {
+        if this.IsDefaultProfile
+            return
+        Name := this.Members.RemoveAt(From)
         this.Members.InsertAt(To, Name)
         this.Changed()
         this.FillMembers(To)

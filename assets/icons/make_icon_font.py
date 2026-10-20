@@ -16,7 +16,7 @@ arrow-back-up focus-2 typography border-outer pin eye-off check alert-triangle r
 sort-ascending-letters arrow-up arrow-down tag player-track-next player-track-prev arrows-minimize
 arrows-maximize map-pin layout-grid device-floppy world player-pause help-circle external-link
 square-plus dimensions magnet paint contrast stack-front git-fork license file-text folder folder-open
-color-picker users-plus
+color-picker users-plus grip-vertical letter-case arrows-move
 """.split()
 
 ttf, css = sys.argv[1], sys.argv[2]

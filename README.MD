@@ -41,6 +41,8 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 
 `Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows "Restart to apply changes" with a restart button in its top bar; the restart reopens the settings window where you were. If you close the window instead, the tool restarts by itself.`
 
+When thumbnails or clients are no longer where they were saved (you moved or resized them), the top bar also shows "Thumbnails moved" or "Clients moved", with a button to save the new layout and one to put everything back where it was saved. Thumbnails without a saved position go back to the New thumbnails default. Minimized clients aren't compared or moved.
+
 ### Upgrading from EVE-X Preview
 
 If there is an `EVE-X-Preview.json` in the folder and no `EVE-ALT-Preview.json` yet, EVE-ALT Preview copies it to `EVE-ALT-Preview.json` on first start, so your profiles, hotkeys and positions carry over. The original `EVE-X-Preview.json` is left untouched as a backup.
@@ -112,7 +114,7 @@ The settings window has a profile bar at the top (switch, create, copy and delet
 
 To go back (from a character or group to its list, or to the section you were in before), use the back arrow, Esc, Alt+Left or the mouse's back button.
 
-Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked by clicking the color swatch. Hotkeys can be typed (see the hotkey explanation below) or recorded with the record button, which captures the next key with its modifiers, or XButton1, XButton2 or the middle mouse button.
+Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked by clicking the color swatch, which opens a color picker (color square, hue bar, hex and RGB fields, presets). Hotkeys can be typed (see the hotkey explanation below) or recorded with the record button, which captures the next key with its modifiers, or XButton1, XButton2 or the middle mouse button.
 
 #### Characters (this profile)
 
@@ -136,7 +138,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Group list | Creates, opens and deletes hotkey groups. Each group needs a unique name |
 | Name | Renames the group |
 | Next client <br> Previous client | Hotkeys that cycle forwards and backwards through the group |
-| Cycle order | The characters in the group, activated from top to bottom. Add everyone who's logged in, add characters from the profile or by name, move them up or down, or remove them. Characters who aren't logged in are skipped |
+| Cycle order | The characters in the group, activated from top to bottom. Add everyone who's logged in, add characters from the profile or by name, move them up or down (with the arrows, or by dragging a row), or remove them. Characters who aren't logged in are skipped |
 
 #### Thumbnails (this profile)
 
@@ -144,7 +146,7 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | --- | --- |
 | Preview | Shows a thumbnail with the current settings |
 | Show character name | Shows or hides the character name on the thumbnail |
-| Font, size and color | Font (must be installed in Windows), size and color of the character name |
+| Font, size and color | Font, size and color of the character name. Type a font name or pick one of the installed fonts with the font button |
 | Name position | Top left, top right, bottom left, bottom right or centered |
 | Margins | Distance of the name from the thumbnail's edges (left or right, and top or bottom, depending on the name position) |
 | Highlight the active client | Colored frame around the thumbnail of the client in front: color, thickness, on or off |
@@ -215,7 +217,8 @@ Hotkeys use AutoHotkey syntax. For details see [Hotkey Modifier Symbols](https:/
 | `src/TrayMenu.ahk` | Tray menu |
 | `src/ui/SettingsWindow.ahk` | Settings window: profile bar, sidebar, page base class (`SettingsPage`, bindings, scrolling) and `SettingsRow` |
 | `src/ui/pages/` | One class per settings section; add a section by writing a `SettingsPage` subclass and listing it in `SettingsWindow.Sections` |
-| `src/ui/Ui.ahk` | Native UI toolkit: Windows 11 dark colors, painted and custom-drawn controls, dark lists, tooltips, color picker, hotkey recording |
+| `src/ui/Ui.ahk` | Native UI toolkit: Windows 11 dark colors, painted and custom-drawn controls, dark lists, tooltips, hotkey recording |
+| `src/ui/Pickers.ahk` | Dark font and color pickers |
 | `src/ui/CharacterStore.ahk` | Joins the per-character settings lists into one record per character and writes them back |
 | `src/ui/Icons.ahk` | Tabler icon code points (generated) |
 | `src/Propertys.ahk` | Settings properties backed by the in-memory settings |

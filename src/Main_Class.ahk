@@ -627,10 +627,83 @@ Class Main_Class extends ThumbWindow {
         SetTimer(This.Save_Settings_Delay_Timer, -200)
     }
 
-    ;Restore the clients to the saved positions 
-    RestoreClientPossitions(hwnd, title) {              
-        if (This.TrackClientPossitions) {
-            if ( This.TrackClientPossitions && This.ClientPossitions[title] ) {  
+    ;## Unsaved layout changes, for the save and revert buttons in the settings window
+
+    ; Saved rectangle of a thumbnail ({x, y, width, height}); the New thumbnails default when none is saved
+    ThumbnailHome(Title) {
+        if This.ThumbnailPositions.Has(Title)
+            return This.ThumbnailPositions[Title]
+        r := Map()
+        for k in ["x", "y", "width", "height"]
+            r[k] := This.ThumbnailStartLocation[k] + 0
+        return r
+    }
+
+    ; Thumbnails of logged-in characters with a title, as [Title, ThumbObj] pairs
+    NamedThumbnails() {
+        List := []
+        for EVEHwnd, T in This.ThumbWindows.OwnProps() {
+            Title := T["Window"].Title
+            if !(Title = "" || Title = "EVE")
+                List.Push([Title, T])
+        }
+        return List
+    }
+
+    ; True when a thumbnail isn't where its saved position (or the default) puts it
+    ThumbnailLayoutChanged() {
+        for p in This.NamedThumbnails() {
+            try WinGetPos(&x, &y, &w, &h, p[2]["Window"].Hwnd)
+            catch
+                continue
+            r := This.ThumbnailHome(p[1])
+            if (Abs(x - r["x"]) > 1 || Abs(y - r["y"]) > 1 || Abs(w - r["width"]) > 1 || Abs(h - r["height"]) > 1)
+                return true
+        }
+        return false
+    }
+
+    ; Moves every thumbnail back to its saved position, or the default
+    RevertThumbnailLayout() {
+        for p in This.NamedThumbnails() {
+            r := This.ThumbnailHome(p[1]), T := p[2]
+            This.ThumbMove(r["x"], r["y"], r["width"], r["height"], T)
+            This.BorderSize(T["Window"].Hwnd, T["Border"].Hwnd)
+        }
+        This.Update_Thumb(true)
+    }
+
+    ; True when a client with a saved position has moved, been resized or (un)maximized. Minimized
+    ; clients don't count: where they'll reappear can't be compared
+    ClientLayoutChanged() {
+        for hwnd in WinGetList(This.EVEExe) {
+            Title := This.CleanTitle(WinGetTitle("Ahk_id " hwnd))
+            if (Title = "" || !(Saved := This.ClientPossitions[Title]) || DllCall("IsIconic", "Ptr", hwnd))
+                continue
+            IsMax := DllCall("IsZoomed", "Ptr", hwnd) ? 1 : 0
+            if (IsMax != (Saved["IsMaximized"] ? 1 : 0))
+                return true
+            WinGetPos(&x, &y, &w, &h, "Ahk_id " hwnd)
+            Tol := IsMax ? 40 : 2 ; maximized: only a move to another monitor counts
+            if (Abs(x - Saved["x"]) > Tol || Abs(y - Saved["y"]) > Tol || !IsMax && (Abs(w - Saved["width"]) > Tol || Abs(h - Saved["height"]) > Tol))
+                return true
+        }
+        return false
+    }
+
+    ; Puts clients back at their saved positions; minimized clients are left minimized
+    RevertClientPositions() {
+        for hwnd in WinGetList(This.EVEExe) {
+            Title := This.CleanTitle(WinGetTitle("Ahk_id " hwnd))
+            if (Title != "" && !DllCall("IsIconic", "Ptr", hwnd))
+                This.RestoreClientPossitions(hwnd, Title, true)
+        }
+    }
+
+    ;Restore the clients to the saved positions. Force restores even when Restore client positions is off
+    RestoreClientPossitions(hwnd, title, Force := false) {              
+        if (This.TrackClientPossitions || Force) {
+            if ( This.ClientPossitions[title] ) {  
                 if (DllCall("IsIconic", "UInt", hwnd) && This.ClientPossitions[title]["IsMaximized"] || DllCall("IsZoomed", "UInt", hwnd) && This.ClientPossitions[title]["IsMaximized"])  {
                     This.SetWindowPlacement(hwnd,This.ClientPossitions[title]["x"], This.ClientPossitions[title]["y"],
                     This.ClientPossitions[title]["width"], This.ClientPossitions[title]["height"], 9 )

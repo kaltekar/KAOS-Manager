@@ -144,12 +144,12 @@ class CharactersPage extends SettingsPage {
         Ui.Move(this.DDot, Nx + NameW + 10, Y + 10, 16, 22)
         Ui.Move(this.DStatus, Nx + NameW + 28, Y + 8, 140, 26)
         y := Y + 60
+        y := this.RThumb.Layout(X, y, W) + 12
         y := this.RHotkey.Layout(X, y, W) + 12
         for Key in ["Border", "Text", "IABorder"]
             y := this.ColorUi[Key].Row.Layout(X, y, W) + 4
         y := this.RNeverMin.Layout(X, y + 8, W) + 4
         y := this.RHidden.Layout(X, y, W) + 4
-        y := this.RThumb.Layout(X, y, W) + 4
         y := this.RGroups.Layout(X, y, W)
         for c in this.DCtrls
             c.Redraw()

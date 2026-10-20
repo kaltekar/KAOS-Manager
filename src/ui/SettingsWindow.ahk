@@ -74,11 +74,21 @@ class SettingsWindow {
             this.SideItems.Push(Page.Nav), this.Pages.Push(Page)
         }
 
-        ; Restart notice: a chip in the top bar, so it never takes space from a section
-        this.BannerCard := Ui.Card(G)
-        this.BannerIcon := Ui.Glyph(G, Icons.alert_triangle, Ui.C.Card, Ui.C.Warn, 11)
-        this.BannerText := Ui.Label(G, "Restart to apply changes", , Ui.C.Card, 9.5)
-        this.BannerBtn := Ui.IconButton(G, Icons.refresh, "Some changes take effect after EVE-ALT restarts. Restart now", (*) => this.Restart(), true, Ui.C.Card)
+        ; Notices are chips in the top bar, so they never take space from a section: unsaved thumbnail and
+        ; client layouts (save or put back), and changes that need a restart
+        this.Chips := [
+            this.Chip("Thumbs", Icons.layout_grid, Ui.C.Accent, "Thumbnails moved", [
+                [Icons.device_floppy, "Save the thumbnail positions and sizes", (*) => this.SaveLayout("Thumbs")],
+                [Icons.arrow_back_up, "Put the thumbnails back where they were saved", (*) => this.RevertLayout("Thumbs")]]),
+            this.Chip("Clients", Icons.app_window, Ui.C.Accent, "Clients moved", [
+                [Icons.device_floppy, "Save the client positions", (*) => this.SaveLayout("Clients")],
+                [Icons.arrow_back_up, "Put the clients back where they were saved", (*) => this.RevertLayout("Clients")]]),
+            this.Chip("Restart", Icons.alert_triangle, Ui.C.Warn, "Restart to apply changes", [
+                [Icons.refresh, "Some changes take effect after EVE-ALT restarts. Restart now", (*) => this.Restart()]])
+        ]
+        this.Moved := Map("Thumbs", false, "Clients", false)
+        this.LayoutTimer := ObjBindMethod(this, "CheckLayouts")
+        SetTimer(this.LayoutTimer, 1000)
 
         Ui.Stack(G)
         G.OnEvent("Size", (g, MinMax, w, h) => MinMax = -1 ? 0 : this.Layout(w, h))
@@ -87,6 +97,49 @@ class SettingsWindow {
         this.Current := ""
         G.Show(SettingsWindow.OnScreen(Rect) ? Format("x{} y{} w{} h{}", Rect*) : "w" Ui.S(1040) " h" Ui.S(760))
         this.Select(this.Pages[1])
+    }
+
+    ; Top-bar notice: icon, text and buttons ([icon, tooltip, handler] each) on a card
+    Chip(Key, Icon, IconHex, Str, Buttons) {
+        G := this.Gui
+        c := { Key: Key, Str: Str, Card: Ui.Card(G), Icon: Ui.Glyph(G, Icon, Ui.C.Card, IconHex, 11), Text: Ui.Label(G, Str, , Ui.C.Card, 9.5), Btns: [] }
+        for b in Buttons
+            c.Btns.Push(Ui.IconButton(G, b[1], b[2], b[3], true, Ui.C.Card))
+        return c
+    }
+
+    ChipShown(c) => c.Key = "Restart" ? !!this.App.NeedRestart : this.Moved[c.Key]
+
+    ; Every second while the window is open: shows or hides the moved-layout chips
+    CheckLayouts() {
+        try {
+            t := this.App.ThumbnailLayoutChanged(), c := this.App.ClientLayoutChanged()
+        } catch
+            return
+        if (t != this.Moved["Thumbs"] || c != this.Moved["Clients"]) {
+            this.Moved["Thumbs"] := t, this.Moved["Clients"] := c
+            this.Relayout()
+        }
+    }
+
+    SaveLayout(Key) {
+        if (Key = "Thumbs")
+            this.App.Save_ThumbnailPossitions()
+        else
+            this.App.Client_Possitions()
+        SetTimer(this.App.Save_Settings_Delay_Timer, -200)
+        this.CheckLayouts()
+        if IsObject(this.Current)
+            this.Current.Refresh() ; character details show the saved thumbnail rectangle
+    }
+
+    RevertLayout(Key) {
+        if (Key = "Thumbs")
+            this.App.RevertThumbnailLayout()
+        else
+            this.App.RevertClientPositions()
+        Sleep(150)
+        this.CheckLayouts()
     }
 
     ; True when Rect holds four numbers and its top-left area is on a connected monitor
@@ -156,15 +209,28 @@ class SettingsWindow {
             Ui.Move(Btn, x, 12, 32, 32), x -= 38
         Ui.Move(this.ProfileDDL, x - 214, 15, 220, 300)
         Ui.Move(this.ProfileIcon, x - 246, 12, 28, 32)
-        Restart := this.App.NeedRestart ? true : false
-        for c in [this.BannerCard, this.BannerIcon, this.BannerText, this.BannerBtn]
-            c.Visible := Restart
-        if Restart {
-            Bw := 228, Bx := x - 246 - 16 - Bw
-            Ui.Move(this.BannerCard, Bx, 10, Bw, 36)
-            Ui.Move(this.BannerIcon, Bx + 8, 11, 24, 34)
-            Ui.Move(this.BannerText, Bx + 36, 14, Bw - 76, 28)
-            Ui.Move(this.BannerBtn, Bx + Bw - 34, 12, 32, 32)
+        ; Chips right to left from the profile picker; without room for all, they drop their text
+        Shown := [], Room := x - 246 - 16 - 290, Full := 0
+        for c in this.Chips {
+            Vis := this.ChipShown(c)
+            for Ctrl in [c.Card, c.Icon, c.Text, c.Btns*]
+                Ctrl.Visible := Vis
+            if Vis
+                Shown.Push(c), Full += Ui.TextWidth(c.Str, 9.5) + 52 + 34 * c.Btns.Length
+        }
+        Short := Full + 10 * (Shown.Length - 1) > Room
+        Cx := x - 246 - 16
+        for c in Shown {
+            Tw := Short ? 0 : Ui.TextWidth(c.Str, 9.5) + 12
+            Bw := 36 + Tw + 34 * c.Btns.Length, Bx := Cx - Bw
+            c.Text.Visible := !Short
+            Ui.Move(c.Card, Bx, 10, Bw, 36)
+            Ui.Move(c.Icon, Bx + 8, 11, 24, 34)
+            if !Short
+                Ui.Move(c.Text, Bx + 36, 14, Tw, 28)
+            for i, b in c.Btns
+                Ui.Move(b, Bx + 36 + Tw + 34 * (i - 1), 12, 32, 32)
+            Cx := Bx - 10
         }
         Ui.Move(this.TopLine, 0, TopH - 1, W, 1)
         ; Repaint the whole top bar: moving its right-aligned controls otherwise leaves stale pixels behind
@@ -248,6 +314,7 @@ class SettingsWindow {
     }
 
     Close() {
+        SetTimer(this.LayoutTimer, 0)
         for Page in this.Pages
             Page.Destroy()
         for Hwnd in this.Gui

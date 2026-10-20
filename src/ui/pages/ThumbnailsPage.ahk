@@ -18,7 +18,9 @@ class ThumbnailsPage extends SettingsPage {
         r := this.RFont := SettingsRow(this, "", "Font, size and color")
         this.BindColor(r, "ThumbnailTextColor")
         this.BindNumber(r, "ThumbnailTextSize", 56, true, 1)
-        this.BindText(r, "ThumbnailTextFont", 170)
+        this.FontBtn := r.Add(Ui.IconButton(G, Icons.letter_case, "Choose a font", (*) => this.ChooseFont(), false, Ui.C.Card), 32, 32)
+        this.Bound.Push(this.FontBtn)
+        this.FontField := this.BindText(r, "ThumbnailTextFont", 170)
         r := this.RPos := SettingsRow(this, "", "Name position")
         this.PosDDL := r.Add(Ui.DarkDDL(G.Add("DDL", "Background" Ui.C.Field, ThumbnailsPage.PosNames)), 200, 30)
         this.PosDDL.OnEvent("Change", (c, *) => this.Set("ThumbnailTextPosition", ThumbnailsPage.PosKeys[c.Value]))
@@ -58,6 +60,14 @@ class ThumbnailsPage extends SettingsPage {
         this.BindToggle(r, "ShowThumbnailsAlwaysOnTop")
         r := this.RHide := SettingsRow(this, Icons.eye_off, "Hide when EVE isn't focused", "Hide the thumbnails while no EVE client is in front")
         this.BindToggle(r, "HideThumbnailsOnLostFocus", false)
+    }
+
+    ChooseFont() {
+        Name := Pickers.Font(this.G.Hwnd, this.FontField.Value)
+        if (Name = "")
+            return
+        this.Put(this.FontField, Name)
+        this.Set("ThumbnailTextFont", Name)
     }
 
     Refresh() {

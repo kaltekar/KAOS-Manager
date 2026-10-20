@@ -9,7 +9,7 @@ class Ui {
                 , Disabled: "5D5D5D", Accent: "4CC2FF", Online: "6CCB5F", Offline: "5A5A5A", Warn: "FCE100" }
 
     static FontName := "Segoe UI"
-    static Drawers := Map(), Painters := Map(), Scrollers := Map(), Tips := Map(), TipTexts := [], FontCache := Map()
+    static Drawers := Map(), Painters := Map(), Scrollers := Map(), Tips := Map(), TipTexts := [], FontCache := Map(), Draggers := Map()
 
     ; Size of the whole settings UI, text and layout alike, relative to the Windows defaults
     static Zoom := 1.2
@@ -72,6 +72,13 @@ class Ui {
         DllCall("comctl32\SetWindowSubclass", "Ptr", GuiObj.Hwnd, "Ptr", Proc, "UPtr", 10, "Ptr", 0)
 
         ParentProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            if (uMsg = 0x4E && NumGet(lParam, 2 * A_PtrSize, "Int") = -109) { ; WM_NOTIFY, LVN_BEGINDRAG
+                hCtrl := NumGet(lParam, 0, "Ptr")
+                if Ui.Draggers.Has(hCtrl) {
+                    SetTimer(Ui._DragRows.Bind(hCtrl, NumGet(lParam, 3 * A_PtrSize, "Int") + 1), -1) ; NMLISTVIEW.iItem
+                    return 0
+                }
+            }
             if (uMsg = 0x4E && NumGet(lParam, 2 * A_PtrSize, "Int") = -12) { ; WM_NOTIFY, NM_CUSTOMDRAW
                 hCtrl := NumGet(lParam, 0, "Ptr")
                 if Ui.Drawers.Has(hCtrl) {
@@ -149,6 +156,7 @@ class Ui {
 
         PaintProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
             if (uMsg = 0x0F) { ; WM_PAINT
+                Critical ; another paint starting midway (from an event thread) would leave this one half drawn
                 ps := Buffer(A_PtrSize = 8 ? 72 : 64)
                 hdc := DllCall("BeginPaint", "Ptr", hWnd, "Ptr", ps, "Ptr")
                 rc := Buffer(16)
@@ -212,6 +220,37 @@ class Ui {
         DllCall("SelectObject", "Ptr", hdc, "Ptr", oFont)
     }
 
+    ; Icon glyph centered on its drawn shape rather than its character cell, whose side bearings
+    ; differ from glyph to glyph (DrawText centering leaves some icons a pixel or two off)
+    static Icon(hdc, Icon, L, T, R, B, Hex, Pt) {
+        static Metrics := Map()
+        hFont := Ui.Font(Icons.Font, Pt)
+        DllCall("SetBkMode", "Ptr", hdc, "Int", 1)
+        DllCall("SetTextColor", "Ptr", hdc, "UInt", Ui.ColorRef(Hex))
+        oFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", hFont, "Ptr")
+        Key := Icon "|" hFont
+        if !Metrics.Has(Key) {
+            gm := Buffer(20, 0), mat := Buffer(16, 0)
+            NumPut("UShort", 1, mat, 2), NumPut("UShort", 1, mat, 14) ; identity MAT2 (FIXED 1.0 at eM11 and eM22)
+            if (DllCall("GetGlyphOutlineW", "Ptr", hdc, "UInt", Ord(Icon), "UInt", 0, "Ptr", gm, "UInt", 0, "Ptr", 0, "Ptr", mat, "UInt") = 0xFFFFFFFF)
+                Metrics[Key] := ""
+            else ; black box width and height, and its origin relative to the pen position on the baseline
+                Metrics[Key] := [NumGet(gm, 0, "UInt"), NumGet(gm, 4, "UInt"), NumGet(gm, 8, "Int"), NumGet(gm, 12, "Int")]
+        }
+        m := Metrics[Key]
+        if IsObject(m) {
+            x := (L + R - m[1]) // 2 - m[3], y := (T + B - m[2]) // 2 + m[4]
+            oAlign := DllCall("SetTextAlign", "Ptr", hdc, "UInt", 24, "UInt") ; TA_BASELINE
+            DllCall("TextOutW", "Ptr", hdc, "Int", x, "Int", y, "Str", Icon, "Int", StrLen(Icon))
+            DllCall("SetTextAlign", "Ptr", hdc, "UInt", oAlign)
+        } else {
+            rc := Buffer(16)
+            NumPut("Int", L, "Int", T, "Int", R, "Int", B, rc)
+            DllCall("DrawText", "Ptr", hdc, "Str", Icon, "Int", -1, "Ptr", rc, "UInt", 0x25)
+        }
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", oFont)
+    }
+
     static Dot(hdc, Cx, Cy, Radius, Hex) => Ui.RoundBox(hdc, Cx - Radius, Cy - Radius, Cx + Radius, Cy + Radius, Radius, Hex)
 
     ;## Controls
@@ -229,7 +268,7 @@ class Ui {
     static Glyph(G, Icon, Bg := "", Hex := "", Pt := 13) {
         Bg := Bg = "" ? Ui.C.Back : Bg, Hex := Hex = "" ? "CFCFCF" : Hex
         Ctrl := G.Add("Text")
-        Ui.Paint(Ctrl, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg), Ui.Text(hdc, Icon, 0, 0, w, h, Hex, Ui.Font(Icons.Font, Pt), 0x25)))
+        Ui.Paint(Ctrl, (hdc, w, h, *) => (Ui.Fill(hdc, 0, 0, w, h, Bg), Ui.Icon(hdc, Icon, 0, 0, w, h, Hex, Pt)))
         return Ctrl
     }
 
@@ -345,6 +384,51 @@ class Ui {
         return LV
     }
 
+    ; Lets rows of a Ui.List be dragged to a new place. OnDrop(From, To) is called with the dragged row and
+    ; the row it should end up at (both 1-based); the list itself isn't changed
+    static DragRows(LV, OnDrop) {
+        LV.DropAt := 0
+        Ui.Draggers[LV.Hwnd] := { LV: LV, OnDrop: OnDrop }
+    }
+
+    ; Follows the mouse while a row is dragged, showing where it will go, and scrolls near the edges
+    static _DragRows(hLV, From) {
+        d := Ui.Draggers[hLV], LV := d.LV
+        pt := Buffer(8), cr := Buffer(16)
+        while GetKeyState("LButton", "P") {
+            DllCall("GetCursorPos", "Ptr", pt)
+            DllCall("ScreenToClient", "Ptr", hLV, "Ptr", pt)
+            y := NumGet(pt, 4, "Int")
+            DllCall("GetClientRect", "Ptr", hLV, "Ptr", cr)
+            if (y < Ui.S(12))
+                SendMessage(0x115, 0, 0, LV) ; WM_VSCROLL, SB_LINEUP
+            else if (y > NumGet(cr, 12, "Int") - Ui.S(12))
+                SendMessage(0x115, 1, 0, LV) ; SB_LINEDOWN
+            At := Ui._DropIndex(hLV, y)
+            if (At != LV.DropAt)
+                LV.DropAt := At, DllCall("InvalidateRect", "Ptr", hLV, "Ptr", 0, "Int", 0)
+            Sleep(15)
+        }
+        At := LV.DropAt, LV.DropAt := 0
+        DllCall("InvalidateRect", "Ptr", hLV, "Ptr", 0, "Int", 0)
+        To := At > From ? At - 1 : At ; the row's own slot closes up when it moves down
+        if (At && To != From)
+            d.OnDrop.Call(From, To)
+    }
+
+    ; Insertion point for a row dropped at client y: before the first row whose middle is below it
+    static _DropIndex(hLV, y) {
+        rc := Buffer(16)
+        Count := DllCall("SendMessage", "Ptr", hLV, "UInt", 0x1004, "Ptr", 0, "Ptr", 0) ; LVM_GETITEMCOUNT
+        Loop Count {
+            NumPut("Int", 0, rc) ; LVIR_BOUNDS
+            DllCall("SendMessage", "Ptr", hLV, "UInt", 0x100E, "Ptr", A_Index - 1, "Ptr", rc) ; LVM_GETITEMRECT
+            if (y < (NumGet(rc, 4, "Int") + NumGet(rc, 12, "Int")) // 2)
+                return A_Index
+        }
+        return Count + 1
+    }
+
     ; Widths in 96-DPI units
     static SetColumns(LV, Widths) {
         LV.ColPx := []
@@ -380,6 +464,12 @@ class Ui {
             else
                 Ui.Text(hdc, Cell, x + P, T, x + w - P, B, Ui.C.Text, F)
             x += w
+        }
+        if (LV.HasProp("DropAt") && LV.DropAt) { ; drop marker while a row is dragged
+            if (LV.DropAt = Item + 1)
+                Ui.Fill(hdc, L, T, R, T + Ui.S(2), Ui.C.Accent)
+            else if (LV.DropAt = Item + 2 && Item + 1 = LV.GetCount())
+                Ui.Fill(hdc, L, B - Ui.S(2), R, B, Ui.C.Accent)
         }
         return 4 ; CDRF_SKIPDEFAULT
     }
@@ -424,7 +514,7 @@ class Ui {
                     Ui.RoundBox(hdc, L, T, R, B, Rad, Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field, Sp.Quiet ? "" : Ui.C.FieldBorder)
                 if KeyFocus
                     Ui.RoundBox(hdc, L, T, R, B, Rad, Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field, Ui.C.Accent)
-                Ui.Text(hdc, Sp.Icon, L, T, R, B, Disabled ? Ui.C.Disabled : "E8E8E8", Ui.Font(Icons.Font, 12), 0x25) ; centered
+                Ui.Icon(hdc, Sp.Icon, L, T, R, B, Disabled ? Ui.C.Disabled : "E8E8E8", 12)
             case "text": ; dialog button; the primary one is filled with the accent color
                 Fill := Sp.Primary ? (Pressed ? "3AA0D8" : Hot ? "6FD0FF" : Ui.C.Accent) : (Pressed ? Ui.C.Pressed : Hot ? Ui.C.Hot : Ui.C.Field)
                 Ui.RoundBox(hdc, L, T, R, B, Rad, Fill, KeyFocus ? (Sp.Primary ? "FFFFFF" : Ui.C.Accent) : Sp.Primary ? "" : Ui.C.FieldBorder)
@@ -434,7 +524,7 @@ class Ui {
                     Ui.RoundBox(hdc, L, T, R, B, Rad, Sp.Selected ? Ui.C.NavSel : Ui.C.NavHot)
                 if (Sp.Selected)
                     Ui.RoundBox(hdc, L, T + (B - T) // 2 - Ui.S(8), L + Ui.S(3), T + (B - T) // 2 + Ui.S(8), Ui.S(2), Ui.C.Accent)
-                Ui.Text(hdc, Sp.Icon, L + Ui.S(12), T, L + Ui.S(36), B, "CFCFCF", Ui.Font(Icons.Font, 13), 0x25)
+                Ui.Icon(hdc, Sp.Icon, L + Ui.S(12), T, L + Ui.S(36), B, "CFCFCF", 13)
                 Ui.Text(hdc, Ctrl.Text, L + Ui.S(46), T, R - Ui.S(8), B, Ui.C.Text, Ui.Font(Ui.FontName, 10))
                 if KeyFocus
                     Ui.RoundBox(hdc, L, T, L + 1, B, 0, Ui.C.Accent)
@@ -561,20 +651,8 @@ class Ui {
         }
     }
 
-    ; Windows color picker. Returns RRGGBB, or "" when cancelled
-    static PickColor(Owner, Hex) {
-        static Custom := Buffer(64, 0)
-        cc := Buffer(A_PtrSize = 8 ? 72 : 36, 0)
-        NumPut("UInt", cc.Size, cc, 0)
-        NumPut("Ptr", Owner, cc, A_PtrSize)
-        NumPut("UInt", Ui.ColorRef(Hex = "" ? "FFFFFF" : Hex), cc, 3 * A_PtrSize)
-        NumPut("Ptr", Custom.Ptr, cc, 4 * A_PtrSize)
-        NumPut("UInt", 0x3, cc, 5 * A_PtrSize) ; CC_RGBINIT | CC_FULLOPEN
-        if !DllCall("comdlg32\ChooseColorW", "Ptr", cc)
-            return ""
-        c := NumGet(cc, 3 * A_PtrSize, "UInt")
-        return Format("{:02x}{:02x}{:02x}", c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF)
-    }
+    ; Dark color picker. Returns RRGGBB, or "" when cancelled
+    static PickColor(Owner, Hex) => Pickers.Color(Owner, Hex)
 
     ; Waits for the next key (with modifiers) or XButton1/XButton2/MButton and calls OnDone(hotkey).
     ; Escape cancels with OnDone(""); nothing pressed within 6 seconds also cancels
