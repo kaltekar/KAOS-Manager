@@ -94,6 +94,7 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 | Open | Opens the settings window |
 | Profiles | Switches to another profile (the tool reloads with that profile) |
 | Suspend Hotkeys | Deactivates the hotkeys |
+| Disable Thumbnails | Toggles on/off. Hides all thumbnails until it is turned off again or the tool restarts. Hotkeys keep working |
 | Close all EVE Clients | Closes all open EVE windows |
 | Restore Client Positions | Toggles on/off. <br> When on, the previously saved client positions are restored automatically |
 | Save Client Positions | Saves the current position of all EVE clients so that Restore Client Positions can restore them. <br> Positions are not saved automatically; save again after moving a client |

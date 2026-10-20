@@ -2,6 +2,9 @@
 
 
 Class ThumbWindow extends Propertys {   
+    ; Set from the tray menu; while true no thumbnail windows are shown (not saved, resets on restart)
+    ThumbnailsDisabled := 0
+
     Create_Thumbnail(Win_Hwnd, Win_Title) {
         ThumbObj := Map()
         
@@ -346,7 +349,26 @@ Class ThumbWindow extends Propertys {
         }
     }
 
+    ; Hides or shows all thumbnails. Hidden thumbnail windows are not drawn by the desktop compositor
+    ToggleThumbnails() {
+        This.ThumbnailsDisabled := !This.ThumbnailsDisabled
+        for EVEHwnd, ThumbObj in This.ThumbWindows.OwnProps() {
+            if (This.ThumbnailsDisabled) {
+                for k, v in ThumbObj {
+                    if (k != "Thumbnail")
+                        v.Show("Hide")
+                }
+            }
+            else
+                This.ShowThumb(EVEHwnd, "Show")
+        }
+        ; Let the main timer redraw the active client border
+        This.BorderActive := 0
+    }
+
     ShowThumb(EVEWindowHwnd, HideOrShow) {
+        if (This.ThumbnailsDisabled && HideOrShow = "Show")
+            return
         try
             title := WinGetTitle("Ahk_Id " EVEWindowHwnd)
         catch
@@ -409,6 +431,8 @@ Class ThumbWindow extends Propertys {
     }
 
     ShowActiveBorder(EVEHwnd?, ThumbHwnd?) {
+        if (This.ThumbnailsDisabled)
+            return
         If (IsSet(EVEHwnd) && This.ThumbWindows.HasProp(EVEHwnd)) {
             Win_Title := This.CleanTitle(WinGetTitle("Ahk_Id " EVEHwnd))
 

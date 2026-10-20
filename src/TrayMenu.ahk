@@ -24,6 +24,7 @@ Class TrayMenu extends Settings_Gui {
         TrayMenu.Add("Profiles", Profiles_Submenu)
         TrayMenu.Add() ; Seperator
         TrayMenu.Add("Suspend Hotkeys", MenuHandler)
+        TrayMenu.Add("Disable Thumbnails", (ItemName, *) => (This.ToggleThumbnails(), TrayMenu.ToggleCheck(ItemName)))
         TrayMenu.Add()
         TrayMenu.Add()
         TrayMenu.Add("Close all EVE Clients", (*) => This.CloseAllEVEWindows())
