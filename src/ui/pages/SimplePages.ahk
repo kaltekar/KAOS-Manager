@@ -53,7 +53,7 @@ class ClientBehaviorPage extends SettingsPage {
     }
 }
 
-; Hotkeys and scope: when hotkeys work, and the hotkey that suspends them
+; Hotkeys and scope: when this profile's hotkeys work
 class HotkeysScopePage extends SettingsPage {
     Build() {
         G := this.G, this.ProfileScoped := true
@@ -66,16 +66,35 @@ class HotkeysScopePage extends SettingsPage {
         this.Loaders.Push(() => this.Put(this.Scope, this.App.Global_Hotkeys ? 1 : 2))
         this.Bound.Push(this.Scope)
 
-        r := this.RSuspend := SettingsRow(this, Icons.player_pause, "Suspend hotkeys", "Turns all EVE-ALT hotkeys off and back on")
-        r.Add(Ui.Badge(G, "all profiles", Ui.C.Card), 80, 20)
+        this.RHelp := HotkeySyntaxRow(this)
+    }
+
+    Refresh() {
+        super.Refresh()
+        this.Notice.Visible := this.IsDefaultProfile
+    }
+
+    Layout(X, Y, W, H) {
+        y := this.LayoutHeader(X, Y, W)
+        if this.IsDefaultProfile
+            Ui.Move(this.Notice, X, y - 10, W, 24), y += 22
+        y := this.RScope.Layout(X, y, W) + 12
+        return this.RHelp.Layout(X, y, W)
+    }
+}
+
+; Suspend hotkey: app-wide, the same in every profile
+class SuspendHotkeyPage extends SettingsPage {
+    Build() {
+        G := this.G
+        this.AddHeader()
+        r := this.RSuspend := SettingsRow(this, Icons.player_pause, "Suspend hotkeys", "Turns all EVE-ALT hotkeys off and back on, whichever profile is loaded")
         r.Add(Ui.IconButton(G, Icons.x, "Clear", (*) => this.SetSuspend(""), true, Ui.C.Card), 32, 32)
         r.Add(Ui.IconButton(G, Icons.player_record, "Record a hotkey: press the key or mouse button", (*) => this.RecordSuspend(), false, Ui.C.Card), 32, 32)
         this.SuspendField := r.Add(Ui.Field(G, "", (e, *) => this.Set("Suspend_Hotkeys_Hotkey", Trim(e.Value))), 170, 32)
         this.Loaders.Push(() => this.Put(this.SuspendField, this.App.Suspend_Hotkeys_Hotkey))
         SendMessage(0x1501, 1, StrPtr("Not set"), this.SuspendField) ; EM_SETCUEBANNER
-
-        r := this.RHelp := SettingsRow(this, Icons.help_circle, "Hotkey syntax", "Keys, mouse buttons and modifiers: ^ Ctrl, + Shift, ! Alt, # Win, * any modifiers. Example: ^F1")
-        r.Add(Ui.IconButton(G, Icons.external_link, "Open the AutoHotkey hotkey reference", (*) => Run("https://www.autohotkey.com/docs/v2/Hotkeys.htm"), true, Ui.C.Card), 32, 32)
+        this.RHelp := HotkeySyntaxRow(this)
     }
 
     SetSuspend(Key) {
@@ -89,19 +108,18 @@ class HotkeysScopePage extends SettingsPage {
         Ui.RecordHotkey((k) => this.SetSuspend(k = "" ? Old : k))
     }
 
-    Refresh() {
-        super.Refresh()
-        this.Notice.Visible := this.IsDefaultProfile
-    }
-
     Layout(X, Y, W, H) {
         y := this.LayoutHeader(X, Y, W)
-        if this.IsDefaultProfile
-            Ui.Move(this.Notice, X, y - 10, W, 24), y += 22
-        y := this.RScope.Layout(X, y, W) + 4
         y := this.RSuspend.Layout(X, y, W) + 12
         return this.RHelp.Layout(X, y, W)
     }
+}
+
+; How hotkeys are written, with a link to the AutoHotkey reference
+HotkeySyntaxRow(Page) {
+    r := SettingsRow(Page, Icons.help_circle, "Hotkey syntax", "Keys, mouse buttons and modifiers: ^ Ctrl, + Shift, ! Alt, # Win, * any modifiers. Example: ^F1")
+    r.Add(Ui.IconButton(Page.G, Icons.external_link, "Open the AutoHotkey hotkey reference", (*) => Run("https://www.autohotkey.com/docs/v2/Hotkeys.htm"), true, Ui.C.Card), 32, 32)
+    return r
 }
 
 ; Thumbnail layout: where new thumbnails appear, minimum size, snapping and background color

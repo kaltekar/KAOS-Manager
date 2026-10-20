@@ -14,6 +14,8 @@ class SettingsWindow {
         [ThumbnailLayoutPage, "layout_dashboard", "Thumbnail layout"],
         [ClientBehaviorPage, "app_window", "Client behavior"],
         [PerformancePage, "gauge", "Performance"],
+        ["All profiles"],
+        [SuspendHotkeyPage, "player_pause", "Suspend hotkey"],
         [""],
         [AboutPage, "info_circle", "About"]
     ]

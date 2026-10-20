@@ -108,14 +108,34 @@ class Ui {
         return Brushes[Hex]
     }
 
-    ; Dark drop-down: themed box, plus a dark scrollbar in its list (colors come from WM_CTLCOLORLISTBOX)
+    ; Dark drop-down: themed box, plus a dark scrollbar in its list (colors come from WM_CTLCOLORLISTBOX).
+    ; The list's frame, which Windows draws in a bright blue, is painted over in the field border color
     static DarkDDL(Ctrl) {
+        static Proc := CallbackCreate(ListProc, , 6)
         Ui.Theme(Ctrl.Hwnd, "DarkMode_CFD")
         cbi := Buffer(A_PtrSize = 8 ? 64 : 52, 0)
         NumPut("UInt", cbi.Size, cbi, 0)
-        if DllCall("GetComboBoxInfo", "Ptr", Ctrl.Hwnd, "Ptr", cbi)
-            Ui.Theme(NumGet(cbi, A_PtrSize = 8 ? 56 : 48, "Ptr"), "DarkMode_Explorer")
+        if DllCall("GetComboBoxInfo", "Ptr", Ctrl.Hwnd, "Ptr", cbi) {
+            hList := NumGet(cbi, A_PtrSize = 8 ? 56 : 48, "Ptr")
+            Ui.Theme(hList, "DarkMode_Explorer")
+            DllCall("comctl32\SetWindowSubclass", "Ptr", hList, "Ptr", Proc, "UPtr", 11, "Ptr", 0)
+        }
         return Ctrl
+
+        ListProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            r := DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+            if (uMsg = 0x85 || uMsg = 0x317) { ; WM_NCPAINT, WM_PRINT (the opening animation)
+                hdc := uMsg = 0x317 ? wParam : DllCall("GetWindowDC", "Ptr", hWnd, "Ptr")
+                rc := Buffer(16)
+                DllCall("GetWindowRect", "Ptr", hWnd, "Ptr", rc)
+                w := NumGet(rc, 8, "Int") - NumGet(rc, 0, "Int"), h := NumGet(rc, 12, "Int") - NumGet(rc, 4, "Int")
+                NumPut("Int", 0, "Int", 0, "Int", w, "Int", h, rc)
+                DllCall("FrameRect", "Ptr", hdc, "Ptr", rc, "Ptr", Ui.Brush(Ui.C.FieldBorder))
+                if (uMsg = 0x85)
+                    DllCall("ReleaseDC", "Ptr", hWnd, "Ptr", hdc)
+            }
+            return r
+        }
     }
 
     ;## Painting

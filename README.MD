@@ -108,7 +108,7 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 
 ### Settings window
 
-The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Switching to another profile, or creating, copying or deleting one, loads it right away: EVE-ALT restarts and reopens the settings window on the same section. All sections belong to the selected profile, except the suspend hotkey (marked "all profiles") and About.
+The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Switching to another profile, or creating, copying or deleting one, loads it right away: EVE-ALT restarts and reopens the settings window on the same section. Sections under "This profile" belong to the selected profile; the suspend hotkey, under "All profiles", is the same in every profile.
 
 To go back (from a character or group to its list, or to the section you were in before), use the back arrow, Esc, Alt+Left or the mouse's back button.
 
@@ -168,7 +168,6 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Option | Description |
 | --- | --- |
 | Hotkeys work | **Everywhere:** a hotkey activates its EVE client whichever window is in front. <br> **Only while an EVE client is in front:** hotkeys work only while an EVE window is in front |
-| Suspend hotkeys | A hotkey that turns all other hotkeys off and back on. The tray icon changes while hotkeys are suspended. Applies to all profiles |
 
 #### Thumbnail layout
 
@@ -184,6 +183,12 @@ Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked 
 | Option | Description |
 | --- | --- |
 | Pause live previews | Same as the tray menu item: thumbnails stay clickable but stop showing the live client view. Saves roughly 0.5% GPU |
+
+#### Suspend hotkey (all profiles)
+
+| Option | Description |
+| --- | --- |
+| Suspend hotkeys | A hotkey that turns all other hotkeys off and back on, whichever profile is loaded. The tray icon changes while hotkeys are suspended |
 
 #### About
 
