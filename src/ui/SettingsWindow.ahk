@@ -19,10 +19,11 @@ class SettingsWindow {
         [AboutPage, "info_circle", "About"]
     ]
 
-    ; Opens the window, or brings it to the front. PageTitle selects a section
-    static Open(App, PageTitle := "") {
+    ; Opens the window, or brings it to the front. PageTitle selects a section; Rect ([x, y, w, h] in
+    ; pixels, client size) places a newly opened window, as when it reopens after a restart
+    static Open(App, PageTitle := "", Rect := "") {
         if !IsObject(SettingsWindow.Instance)
-            SettingsWindow.Instance := SettingsWindow(App)
+            SettingsWindow.Instance := SettingsWindow(App, Rect)
         Win := SettingsWindow.Instance
         if (PageTitle != "")
             for Page in Win.Pages
@@ -31,7 +32,7 @@ class SettingsWindow {
         WinActivate("ahk_id " Win.Gui.Hwnd)
     }
 
-    __New(App) {
+    __New(App, Rect := "") {
         this.App := App
         if !App.HasProp("NeedRestart")
             App.NeedRestart := 0
@@ -67,15 +68,37 @@ class SettingsWindow {
         this.BannerCard := Ui.Card(G)
         this.BannerIcon := Ui.Glyph(G, Icons.alert_triangle, Ui.C.Card, Ui.C.Warn, 11)
         this.BannerText := Ui.Label(G, "Restart to apply changes", , Ui.C.Card, 9.5)
-        this.BannerBtn := Ui.IconButton(G, Icons.refresh, "Some changes take effect after EVE-ALT restarts. Restart now", (*) => Reload(), true, Ui.C.Card)
+        this.BannerBtn := Ui.IconButton(G, Icons.refresh, "Some changes take effect after EVE-ALT restarts. Restart now", (*) => this.Restart(), true, Ui.C.Card)
 
         Ui.Stack(G)
         G.OnEvent("Size", (g, MinMax, w, h) => MinMax = -1 ? 0 : this.Layout(w, h))
         G.OnEvent("Close", (*) => this.Close())
         this.RefreshProfiles()
         this.Current := ""
-        G.Show("w" Ui.S(1040) " h" Ui.S(760))
+        G.Show(SettingsWindow.OnScreen(Rect) ? Format("x{} y{} w{} h{}", Rect*) : "w" Ui.S(1040) " h" Ui.S(760))
         this.Select(this.Pages[1])
+    }
+
+    ; True when Rect holds four numbers and its top-left area is on a connected monitor
+    static OnScreen(Rect) {
+        if !(IsObject(Rect) && Rect.Length = 4)
+            return false
+        for v in Rect
+            if !IsInteger(v)
+                return false
+        Pt := ((Rect[1] + 60) & 0xFFFFFFFF) | ((Rect[2] + 20) << 32)
+        return DllCall("MonitorFromPoint", "Int64", Pt, "UInt", 0, "Ptr") != 0 ; MONITOR_DEFAULTTONULL
+    }
+
+    ; Saves, restarts EVE-ALT so every setting (and the active profile) takes effect, and reopens this
+    ; window on the same section, at the same position and size
+    Restart() {
+        this.App.SaveJsonToFile()
+        WinGetPos(&x, &y, , , "ahk_id " this.Gui.Hwnd)
+        this.Gui.GetClientPos(, , &w, &h)
+        Args := Format(' /settings "{}" {} {} {} {}', this.Current.Title, x, y, w, h)
+        Run(A_IsCompiled ? '"' A_ScriptFullPath '" /restart' Args : '"' A_AhkPath '" /restart "' A_ScriptFullPath '"' Args, A_WorkingDir)
+        ExitApp()
     }
 
     Select(Page, *) {
@@ -162,14 +185,10 @@ class SettingsWindow {
         this.AfterProfileChange()
     }
 
+    ; The active profile changed: restart so it loads (hotkeys, thumbnails and client handling are set
+    ; up from it at startup), reopening this window where it was
     AfterProfileChange() {
-        this.App.NeedRestart := 1
-        SetTimer(this.App.Save_Settings_Delay_Timer, -200)
-        this.RefreshProfiles()
-        for Page in this.Pages
-            Page.ProfileChanged()
-        this.Current.Refresh()
-        this.Relayout()
+        this.Restart()
     }
 
     NewProfile(Copy) {

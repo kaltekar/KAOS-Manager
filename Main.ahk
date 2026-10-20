@@ -72,6 +72,10 @@ Ui.EnableDarkMenus()
 Ui.LoadIconFont()
 Call := Main_Class()
 
+; A restart from the settings window reopens it: /settings "<section>" [x y w h]
+if (A_Args.Length >= 2 && A_Args[1] = "/settings")
+    SettingsWindow.Open(Call, A_Args[2], A_Args.Length >= 6 ? [A_Args[3], A_Args[4], A_Args[5], A_Args[6]] : "")
+
 
 
 Load_JSON() => SettingsStore.Load()

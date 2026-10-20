@@ -39,7 +39,7 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 5. Choose "Open" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
 6. Add your characters under Characters and adjust the other sections as you like. Changes are saved as you make them.
 
-`Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows "Restart to apply changes" with a restart button in its top bar, and the tool restarts by itself when you close the window.`
+`Important note:` <br> `Some settings take effect after the tool restarts. The settings window then shows "Restart to apply changes" with a restart button in its top bar; the restart reopens the settings window where you were. If you close the window instead, the tool restarts by itself.`
 
 ### Upgrading from EVE-X Preview
 
@@ -109,7 +109,7 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 
 ### Settings window
 
-The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Sections under "This profile" belong to the selected profile; sections under "All profiles" apply to every profile.
+The settings window has a profile bar at the top (switch, create, copy and delete profiles) and these sections. Switching to another profile, or creating, copying or deleting one, loads it right away: EVE-ALT restarts and reopens the settings window on the same section. Sections under "This profile" belong to the selected profile; sections under "All profiles" apply to every profile.
 
 Colors can be typed as six hex digits (`e36a0d`, with or without `#`) or picked by clicking the color swatch. Hotkeys can be typed (see the hotkey explanation below) or recorded with the record button, which captures the next key with its modifiers, or XButton1, XButton2 or the middle mouse button.
 
