@@ -94,6 +94,7 @@ Mouse gestures apply to the thumbnail under the mouse pointer.
 | Open | Opens the settings window |
 | Profiles | Switches to another profile (the tool reloads with that profile) |
 | Suspend Hotkeys | Deactivates the hotkeys |
+| Pause Live Previews | Toggles on/off. Stops drawing the live view of the clients in the thumbnails; the thumbnails keep their names and borders and can still be clicked to switch clients. Resets when the tool restarts |
 | Close all EVE Clients | Closes all open EVE windows |
 | Restore Client Positions | Toggles on/off. <br> When on, the previously saved client positions are restored automatically |
 | Save Client Positions | Saves the current position of all EVE clients so that Restore Client Positions can restore them. <br> Positions are not saved automatically; save again after moving a client |

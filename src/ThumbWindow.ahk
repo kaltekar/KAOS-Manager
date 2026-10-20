@@ -2,6 +2,9 @@
 
 
 Class ThumbWindow extends Propertys {   
+    ; Set from the tray menu; while true the live window view is not drawn (not saved, resets on restart)
+    LivePreviewsPaused := 0
+
     Create_Thumbnail(Win_Hwnd, Win_Title) {
         ThumbObj := Map()
         
@@ -46,7 +49,7 @@ Class ThumbWindow extends Propertys {
         ThumbObj["Thumbnail"].Source := [0, 0, W, H]
         ThumbObj["Thumbnail"].Destination := [0, 0, This.ThumbnailStartLocation["width"], This.ThumbnailStartLocation["height"]]
         ThumbObj["Thumbnail"].SourceClientAreaOnly := True
-        ThumbObj["Thumbnail"].Visible := True
+        ThumbObj["Thumbnail"].Visible := !This.LivePreviewsPaused
         ThumbObj["Thumbnail"].Opacity := 255
         ThumbObj["Thumbnail"].Update()
 
@@ -343,6 +346,16 @@ Class ThumbWindow extends Propertys {
         ;Nested Function for the Window Calculation
         Distance(pt1, pt2) {
             return Sqrt((pt1[1] - pt2[1]) ** 2 + (pt1[2] - pt2[2]) ** 2)
+        }
+    }
+
+    ; Stops or resumes drawing the live window view in every thumbnail. The thumbnail windows, names and
+    ; borders stay, so clicking a thumbnail still switches clients
+    ToggleLivePreviews() {
+        This.LivePreviewsPaused := !This.LivePreviewsPaused
+        for EVEHwnd, ThumbObj in This.ThumbWindows.OwnProps() {
+            ThumbObj["Thumbnail"].Visible := !This.LivePreviewsPaused
+            ThumbObj["Thumbnail"].Update()
         }
     }
 
