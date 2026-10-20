@@ -695,7 +695,8 @@
     }
 
     ; Dark theme for the settings window, matching the EVE-ALT icon colors
-    static Theme := { Back: "14181D", Field: "1E252C", Text: "D5DCE2", Accent: "58C4DC" }
+    static Theme := { Back: "14181D", Field: "222A32", Border: "36414C", Hot: "2B3540", Pressed: "192026"
+                    , Text: "D5DCE2", Disabled: "6B747C", Accent: "58C4DC" }
 
     ; Dark mode for this process's menus (including the tray menu) and scrollbars.
     ; Called once at startup. uxtheme ordinals 135 SetPreferredAppMode, 136 FlushMenuThemes; Windows 10 1903+
@@ -720,21 +721,130 @@
         GuiObj.BackColor := T.Back
         for Ctrl in GuiObj {
             switch Ctrl.Type {
-                case "Edit", "DDL", "ListView":
+                case "Edit", "ListView":
+                    ; Flat fields: drop the bright themed client edge (WS_EX_CLIENTEDGE) and rely on the fill color
+                    Ctrl.Opt("-E0x200 +Background" T.Field)
+                    DllCall("SetWindowPos", "Ptr", Ctrl.Hwnd, "Ptr", 0, "Int", 0, "Int", 0, "Int", 0, "Int", 0, "UInt", 0x27)
+                    Ctrl.SetFont("c" T.Text)
+                    if (Ctrl.Type = "Edit") {
+                        SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : "DarkMode_Explorer")
+                        SendMessage(0xD3, 0x3, 4 | (4 << 16), Ctrl) ; EM_SETMARGINS, 4px left and right padding
+                    }
+                    else {
+                        SetTheme(Ctrl.Hwnd, "DarkMode_Explorer")
+                        SetTheme(SendMessage(0x101F, 0, 0, Ctrl), "DarkMode_ItemsView") ; LVM_GETHEADER
+                    }
+                case "DDL":
                     Ctrl.Opt("+Background" T.Field)
                     Ctrl.SetFont("c" T.Text)
-                    SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : Ctrl.Type = "DDL" ? "DarkMode_CFD" : "DarkMode_Explorer")
-                    if (Ctrl.Type = "ListView")
-                        SetTheme(SendMessage(0x101F, 0, 0, Ctrl), Win11 ? "DarkMode_DarkTheme" : "DarkMode_ItemsView") ; LVM_GETHEADER
-                case "Button", "CheckBox", "Radio", "GroupBox":
+                    SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : "DarkMode_CFD")
+                case "Button":
+                    ; Keep the theme so hot/pressed states are reported, but draw the button ourselves
+                    SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : "DarkMode_Explorer")
+                    Ctrl.OnNotify(-12, ObjBindMethod(Settings_Gui, "DrawButton")) ; NM_CUSTOMDRAW
+                case "GroupBox":
+                    Settings_Gui.FlatGroupBox(Ctrl)
+                case "CheckBox", "Radio":
                     Ctrl.SetFont("c" T.Text)
                     SetTheme(Ctrl.Hwnd, Win11 ? "DarkMode_DarkTheme" : "DarkMode_Explorer")
+                case "Text":
+                    ; Etched separator lines (SS_ETCHEDHORZ) become solid lines in the border color
+                    if ((ControlGetStyle(Ctrl) & 0x1F) = 0x10)
+                        Settings_Gui.FlatSeparator(Ctrl)
+                    else
+                        Ctrl.SetFont("c" T.Text)
                 default:
                     Ctrl.SetFont("c" T.Text)
             }
         }
 
         SetTheme(hwnd, Name) => DllCall("uxtheme\SetWindowTheme", "Ptr", hwnd, "Str", Name, "Ptr", 0)
+    }
+
+    ; Converts an RRGGBB hex string to a GDI COLORREF (0x00BBGGRR)
+    static ColorRef(Hex) {
+        c := Integer("0x" Hex)
+        return ((c & 0xFF) << 16) | (c & 0xFF00) | (c >> 16)
+    }
+
+    ; NM_CUSTOMDRAW handler: flat button with a muted border, accent border when focused
+    static DrawButton(Ctrl, lParam) {
+        if (NumGet(lParam, 3 * A_PtrSize, "UInt") != 1) ; dwDrawStage, CDDS_PREPAINT
+            return 0
+        T := Settings_Gui.Theme
+        hdc := NumGet(lParam, 4 * A_PtrSize, "Ptr")
+        rc := lParam + 5 * A_PtrSize
+        State := NumGet(lParam, 6 * A_PtrSize + 16, "UInt") ; uItemState
+        Fill := State & 0x1 ? T.Pressed : State & 0x40 ? T.Hot : T.Field ; CDIS_SELECTED, CDIS_HOT
+        FillFrame(hdc, rc, Fill, State & 0x10 ? T.Accent : T.Border) ; CDIS_FOCUS
+
+        hOldFont := DllCall("SelectObject", "Ptr", hdc, "Ptr", SendMessage(0x31, 0, 0, Ctrl), "Ptr") ; WM_GETFONT
+        DllCall("SetBkMode", "Ptr", hdc, "Int", 1) ; TRANSPARENT
+        DllCall("SetTextColor", "Ptr", hdc, "UInt", Settings_Gui.ColorRef(State & 0x4 ? T.Disabled : T.Text)) ; CDIS_DISABLED
+        DllCall("DrawText", "Ptr", hdc, "Str", Ctrl.Text, "Int", -1, "Ptr", rc, "UInt", 0x25) ; DT_CENTER|DT_VCENTER|DT_SINGLELINE
+        DllCall("SelectObject", "Ptr", hdc, "Ptr", hOldFont)
+        return 4 ; CDRF_SKIPDEFAULT
+
+        FillFrame(hdc, rc, FillColor, BorderColor) {
+            hBrush := DllCall("CreateSolidBrush", "UInt", Settings_Gui.ColorRef(FillColor), "Ptr")
+            DllCall("FillRect", "Ptr", hdc, "Ptr", rc, "Ptr", hBrush)
+            DllCall("DeleteObject", "Ptr", hBrush)
+            hBrush := DllCall("CreateSolidBrush", "UInt", Settings_Gui.ColorRef(BorderColor), "Ptr")
+            DllCall("FrameRect", "Ptr", hdc, "Ptr", rc, "Ptr", hBrush)
+            DllCall("DeleteObject", "Ptr", hBrush)
+        }
+    }
+
+    ; Paints an etched separator line as a solid line in the border color
+    static FlatSeparator(Ctrl) {
+        static Proc := CallbackCreate(SeparatorProc, , 6)
+        DllCall("comctl32\SetWindowSubclass", "Ptr", Ctrl.Hwnd, "Ptr", Proc, "UPtr", 1, "Ptr", 0)
+
+        ; The etched edge is drawn as part of the non-client frame, so paint the whole window on WM_NCPAINT
+        SeparatorProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            if (uMsg = 0x85) { ; WM_NCPAINT
+                hdc := DllCall("GetWindowDC", "Ptr", hWnd, "Ptr")
+                rc := Buffer(16)
+                DllCall("GetWindowRect", "Ptr", hWnd, "Ptr", rc)
+                NumPut("Int", NumGet(rc, 8, "Int") - NumGet(rc, 0, "Int"), "Int", NumGet(rc, 12, "Int") - NumGet(rc, 4, "Int"), rc, 8)
+                NumPut("Int", 0, "Int", 0, rc, 0)
+                hBrush := DllCall("CreateSolidBrush", "UInt", Settings_Gui.ColorRef(Settings_Gui.Theme.Border), "Ptr")
+                DllCall("FillRect", "Ptr", hdc, "Ptr", rc, "Ptr", hBrush)
+                DllCall("DeleteObject", "Ptr", hBrush)
+                DllCall("ReleaseDC", "Ptr", hWnd, "Ptr", hdc)
+                return 0
+            }
+            if (uMsg = 0x0F) { ; WM_PAINT, nothing to draw in the (empty) client area
+                ps := Buffer(A_PtrSize = 8 ? 72 : 64)
+                DllCall("BeginPaint", "Ptr", hWnd, "Ptr", ps, "Ptr")
+                DllCall("EndPaint", "Ptr", hWnd, "Ptr", ps)
+                return 0
+            }
+            return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+        }
+    }
+
+    ; Replaces the themed group box frame with a muted one (the group boxes in this window have no caption)
+    static FlatGroupBox(Ctrl) {
+        static Proc := CallbackCreate(GroupBoxProc, , 6)
+        DllCall("comctl32\SetWindowSubclass", "Ptr", Ctrl.Hwnd, "Ptr", Proc, "UPtr", 1, "Ptr", 0)
+
+        GroupBoxProc(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData) {
+            if (uMsg = 0x0F) { ; WM_PAINT
+                ps := Buffer(A_PtrSize = 8 ? 72 : 64)
+                hdc := DllCall("BeginPaint", "Ptr", hWnd, "Ptr", ps, "Ptr")
+                rc := Buffer(16)
+                DllCall("GetClientRect", "Ptr", hWnd, "Ptr", rc)
+                ; Top edge where the empty caption would sit, as the themed frame does
+                NumPut("Int", Round(8 * A_ScreenDPI / 96), rc, 4)
+                hBrush := DllCall("CreateSolidBrush", "UInt", Settings_Gui.ColorRef(Settings_Gui.Theme.Border), "Ptr")
+                DllCall("FrameRect", "Ptr", hdc, "Ptr", rc, "Ptr", hBrush)
+                DllCall("DeleteObject", "Ptr", hBrush)
+                DllCall("EndPaint", "Ptr", hWnd, "Ptr", ps)
+                return 0
+            }
+            return DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+        }
     }
 
     On_WM_MOUSEMOVE(wParam, lParam, msg, Hwnd) {
