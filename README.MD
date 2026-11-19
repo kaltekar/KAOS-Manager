@@ -32,7 +32,7 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 
 ## How to use
 
-1. Download `EVE-ALT-Preview.exe` from the [Releases](https://github.com/kaltekar/EVE-X-Preview/releases) page. To build it yourself or run from source, see [BUILDING.md](BUILDING.md).
+1. Download `EVE-ALT-Preview.exe` from the [Releases](https://github.com/kaltekar/EVE-ALT-Preview/releases) page. To build it yourself or run from source, see [BUILDING.md](BUILDING.md).
 2. Put `EVE-ALT-Preview.exe` in its own folder, for example on the desktop or in Documents. Do not use the Program Files folders, because the tool writes its settings next to itself.
 3. Start `EVE-ALT-Preview.exe`. It creates a `profiles` folder next to itself, with one file per profile and `EVE-ALT-Preview.json` for the app-wide settings. Keep the folder next to the exe. To back up all your settings, copy the folder; to share a profile, copy its file. Versions before this kept `EVE-ALT-Preview.json` next to the exe; it's moved into `profiles` on first start. No profile can be named `EVE-ALT-Preview`, because that's the settings file's name.
 4. A tray icon appears in the bottom right of the taskbar. Right-click it to reach the menu.

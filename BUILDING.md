@@ -1,6 +1,6 @@
 ﻿# Building EVE-ALT Preview
 
-How to run EVE-ALT Preview from source, build `EVE-ALT-Preview.exe` and publish a release. To just use the tool, download the exe from the [Releases](https://github.com/kaltekar/EVE-X-Preview/releases) page and see the [README](README.MD).
+How to run EVE-ALT Preview from source, build `EVE-ALT-Preview.exe` and publish a release. To just use the tool, download the exe from the [Releases](https://github.com/kaltekar/EVE-ALT-Preview/releases) page and see the [README](README.MD).
 
 ## Run from source
 
