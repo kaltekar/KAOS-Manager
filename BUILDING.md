@@ -42,4 +42,6 @@ The exe is never committed. Each version is published as a GitHub Release with `
 3. It builds the exe, checks the exe's version, and writes release notes to `.release\notes-v<version>.md`: the commits since the last release, download instructions and the exe's SHA-256. The notes open in Notepad; edit them, save and close Notepad.
 4. Type `publish` to push `main`, tag the commit `v<version>`, push the tag and create the release with the exe attached. Anything else stops without publishing.
 
+To publish a summary written for users in place of the commit list, save it as `.release\summary-v<version>.md` before running `release.cmd`; the download instructions and SHA-256 are still added below it.
+
 `release.cmd -DryRun` does the checks, the build and the notes, and stops there. The script is `tools\release.ps1`; it releases to the `upstream` remote unless you pass `-Remote <name>`.

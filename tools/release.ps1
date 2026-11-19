@@ -69,11 +69,13 @@ $Hash = (Get-FileHash -Algorithm SHA256 $Exe).Hash.ToLower()
 # Release notes, kept in .release\ (ignored by git)
 $NotesDir = Join-Path $Root '.release'
 New-Item -ItemType Directory -Force $NotesDir | Out-Null
+if (Test-Path (Join-Path $NotesDir "summary-$Tag.md")) { Write-Host "Using the summary in .release\summary-$Tag.md for the notes." }
 $Notes = Join-Path $NotesDir "notes-$Tag.md"
+# A summary written for users, if there is one, replaces the list of commits
+$Summary = Join-Path $NotesDir "summary-$Tag.md"
+$Body = if (Test-Path $Summary) { (Get-Content $Summary -Raw -Encoding UTF8).TrimEnd() } else { @('## Changes', '', $Changes) -join "`r`n" }
 $Text = @(
-    '## Changes'
-    ''
-    $Changes
+    $Body
     ''
     '## Download'
     ''
@@ -94,8 +96,8 @@ if ($DryRun) {
 Write-Host 'Opening the notes in Notepad. Edit them, save, and close Notepad to continue.'
 Start-Process notepad.exe -ArgumentList "`"$Notes`"" -Wait
 Get-Content $Notes | Out-Host
-$Answer = Read-Host "`nType publish to push main, tag $Tag and publish the release on $Repo"
-if ($Answer -ne 'publish') { Write-Host 'Stopped. Nothing was published.'; exit 1 }
+$Answer = "$(Read-Host "`nType publish to push main, tag $Tag and publish the release on $Repo")".Trim()
+if ($Answer -ne 'publish') { Write-Host "Stopped: you typed '$Answer'. Nothing was published."; exit 1 }
 
 Run-Git push $Remote main | Out-Host
 Run-Git tag -a $Tag -m "EVE-ALT Preview $Tag"
