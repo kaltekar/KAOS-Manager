@@ -61,7 +61,17 @@ If a profile file can't be read, EVE-ALT Preview says so, skips it and leaves th
 
 The exe is compiled with Ahk2Exe, AutoHotkey's compiler. The `;@Ahk2Exe-*` directives at the top of `Main.ahk` set the product name, exe name and icons, and the version is taken from `APP_VERSION`, so no extra options are needed.
 
-**With `build.cmd`:** double-click `build.cmd` (or run it from a terminal). It produces `EVE-ALT-Preview.exe` next to `Main.ahk`. By default it looks for `%ProgramFiles%\AutoHotkey\Compiler\Ahk2Exe.exe` and `%ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe`; set the `AHK2EXE` and `AHK_BASE` environment variables to use other locations. Pass any argument (for example `build.cmd nopause`) to skip the pause at the end.
+**With `build.cmd`:** double-click `build.cmd` (or run it from a terminal). It produces `EVE-ALT-Preview.exe` next to `Main.ahk`. Pass any argument (for example `build.cmd nopause`) to skip the pause at the end.
+
+`build.cmd` doesn't need AutoHotkey installed. It uses pinned copies of AutoHotkey v2 (2.0.30) and Ahk2Exe (1.1.37.02a2) kept in `.tools\` in the repository, which git ignores. If they're missing, it runs `tools\get-build-tools.ps1` first. That script downloads both from their official GitHub releases (about 3.5 MB), checks each against its pinned SHA-256, and unpacks them. You can also run it yourself:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\get-build-tools.ps1
+```
+
+Add `-Force` to fetch the tools again. To move to newer versions, change the version, URL and SHA-256 in the script. To build with other copies, set the `AHK2EXE` and `AHK_BASE` environment variables to their `Ahk2Exe.exe` and `AutoHotkey64.exe`.
+
+To run from source without installing AutoHotkey, use the fetched interpreter: `.tools\AutoHotkey\AutoHotkey64.exe Main.ahk`.
 
 **Manually:**
 
@@ -212,6 +222,7 @@ Hotkeys use AutoHotkey syntax. For details see [Hotkey Modifier Symbols](https:/
 | --- | --- |
 | `Main.ahk` | Entry point: application identity and version constants, Ahk2Exe build directives, settings file loading and migration |
 | `build.cmd` | Builds `EVE-ALT-Preview.exe` with Ahk2Exe |
+| `tools/get-build-tools.ps1` | Fetches the pinned AutoHotkey and Ahk2Exe into `.tools\` for `build.cmd` |
 | `src/Main_Class.ahk` | Client window tracking, hotkeys, activation, minimize/maximize, client positions |
 | `src/ThumbWindow.ahk` | Thumbnail windows, text overlay, borders, drag/resize/snap |
 | `src/TrayMenu.ahk` | Tray menu |

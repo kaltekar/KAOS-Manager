@@ -8,3 +8,6 @@ profiles/
 EVE-X-Preview.json
 
 __pycache__/
+
+# Build tools fetched by tools/get-build-tools.ps1
+.tools/
