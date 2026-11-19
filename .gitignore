@@ -11,3 +11,6 @@ __pycache__/
 
 # Build tools fetched by tools/get-build-tools.ps1
 .tools/
+
+# Release notes written by tools/release.ps1
+.release/
