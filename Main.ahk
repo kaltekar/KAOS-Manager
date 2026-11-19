@@ -34,7 +34,7 @@ A_MaxHotKeysPerInterval := 10000
 ; Application identity
 APP_NAME := "EVE-ALT Preview"
 APP_SUBTITLE := "Alt Locator Tool"
-APP_VERSION := "1.4.0"
+APP_VERSION := "1.5.0"
 ;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 SETTINGS_WINDOW_TITLE := APP_NAME " - Settings"
 ; Folder next to the exe with one file per profile, plus the app-wide settings file
