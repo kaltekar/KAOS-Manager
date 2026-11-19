@@ -9,7 +9,6 @@ class Propertys extends TrayMenu {
     SetThumbnailText[hwnd, *] {
         set {
             if (This.ThumbWindows.HasProp(hwnd)) {
-                ;RegExReplace(Value, "(EVE)(?: - )?", "")
                 newtext := Value
 
                 for k, v in This.ThumbWindows.%hwnd% {
@@ -99,15 +98,6 @@ class Propertys extends TrayMenu {
     Thumbnail_visibility[key?] {
         get {
             return This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail Visibility"]
-
-            ; if IsSet(Key) {
-            ;     Arr := Array()
-            ;     for k, v in This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail_visibility"]
-            ;         Arr.Push(k)
-            ; return Arr
-            ; }
-            ; else
-            ;     return This._JSON["_Profiles"][This.LastUsedProfile]["Thumbnail_visibility"]
         }
         set {
             if (IsObject(value)) {

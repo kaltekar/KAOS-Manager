@@ -756,7 +756,6 @@ Class Main_Class extends ThumbWindow {
 
     ;Moves the window to the given possition immediately
     SetWindowPlacement(hwnd:="", X:="", Y:="", W:="", H:="", action := 9) {
-        ;hwnd := hwnd = "" ? WinExist("A") : hwnd
         DllCall("User32.dll\GetWindowPlacement", "Ptr", hwnd, "Ptr", WP := Buffer(44))
         Lo := NumGet(WP, 28, "Int")        ; X coordinate of the upper-left corner of the window in its original restored state
         To := NumGet(WP, 32, "Int")        ; Y coordinate of the upper-left corner of the window in its original restored state
@@ -798,8 +797,6 @@ Class Main_Class extends ThumbWindow {
     ;removes "EVE" from the Titel and leaves only the Character names
     CleanTitle(title) {
         Return RegExReplace(title, "^(?i)eve(?:\s*-\s*)?\b", "")
-        ;RegExReplace(title, "(?i)eve\s*-\s*", "")
-
     }
 
     SaveJsonToFile() {

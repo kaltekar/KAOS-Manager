@@ -291,7 +291,6 @@ Class ThumbWindow extends Propertys {
                         }
                         if (k = "TextOverlay") {
                             TextOverlay := v.Hwnd
-                            ;WinMove(,,Wn,Wh, v.Hwnd )
                             continue
                         }
                     }

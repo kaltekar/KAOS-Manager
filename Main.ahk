@@ -47,10 +47,6 @@ OLD_SETTINGS_FILE := SETTINGS_NAME
 ; Settings file used by EVE-X Preview, copied to SETTINGS_FILE on first start
 LEGACY_SETTINGS_FILE := "EVE-X-Preview.json"
 
-/*
-TODO #########################
-*/
-
 ;@Ahk2Exe-SetVersion %U_version%
 ;@Ahk2Exe-SetFileVersion %U_version%
 ;@Ahk2Exe-SetCopyright (c) 2024 g0nzo83; (c) 2026 Kaltekar
