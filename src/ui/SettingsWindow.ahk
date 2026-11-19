@@ -293,7 +293,8 @@ class SettingsWindow {
             return
         }
         if SettingsStore.NameTaken(this.App._JSON["_Profiles"], Name) {
-            Ui.MsgBox("A profile named " Name " already exists.", "New profile", "Icon!")
+            Ui.MsgBox(Name ".json" = SETTINGS_NAME ? Name " is the name of the app-wide settings file, so a profile can't use it."
+                : "A profile named " Name " already exists.", "New profile", "Icon!")
             return
         }
         Source := Copy ? this.App._JSON["_Profiles"][this.App.LastUsedProfile] : this.App.default_JSON["_Profiles"]["Default"]

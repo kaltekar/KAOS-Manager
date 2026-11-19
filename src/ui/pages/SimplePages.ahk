@@ -223,7 +223,7 @@ class AboutPage extends SettingsPage {
     }
 
     Refresh() {
-        this.RProfiles.Sub.Text := this.ProfilesPath() "  (one file per profile)"
+        this.RProfiles.Sub.Text := this.ProfilesPath() "  (one file per profile, plus the settings file)"
         this.RFile.Sub.Text := this.SettingsPath()
     }
 

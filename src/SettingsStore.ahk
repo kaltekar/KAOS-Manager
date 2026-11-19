@@ -1,5 +1,5 @@
-﻿; Settings storage. App-wide settings live in SETTINGS_FILE and each profile in its own file,
-; PROFILES_DIR\<name>.json. In memory everything stays one map ("global_Settings" plus "_Profiles"),
+﻿; Settings storage. Each profile has its own file, PROFILES_DIR\<name>.json, and the app-wide
+; settings are in SETTINGS_FILE in the same folder. In memory everything stays one map ("global_Settings" plus "_Profiles"),
 ; so the rest of the app is unaware of the split.
 class SettingsStore {
     ; Last text written or read per file key ("" for the main file, else the profile name). Files whose
@@ -8,6 +8,11 @@ class SettingsStore {
 
     static Load() {
         Defaults := JSON.Load(default_JSON)
+        if !DirExist(PROFILES_DIR)
+            DirCreate(PROFILES_DIR)
+        ; Earlier versions kept the settings file next to the exe; move it in with the profiles
+        if (!FileExist(SETTINGS_FILE) && FileExist(OLD_SETTINGS_FILE))
+            FileMove(OLD_SETTINGS_FILE, SETTINGS_FILE)
         ; Carry over settings from an existing EVE-X Preview install; the old file is left as a backup
         if (!FileExist(SETTINGS_FILE) && FileExist(LEGACY_SETTINGS_FILE))
             FileCopy(LEGACY_SETTINGS_FILE, SETTINGS_FILE)
@@ -40,6 +45,8 @@ class SettingsStore {
         Unreadable := []
         if DirExist(PROFILES_DIR) {
             Loop Files PROFILES_DIR "\*.json" {
+                if (A_LoopFileName = SETTINGS_NAME) ; the app-wide settings file lives here too
+                    continue
                 Name := SettingsStore.Decode(SubStr(A_LoopFileName, 1, -5))
                 try p := SettingsStore.Parse(FileRead(A_LoopFileFullPath, "UTF-8"), ["Thumbnail Settings"])
                 catch {
@@ -137,8 +144,11 @@ class SettingsStore {
 
     static FileFor(Name) => PROFILES_DIR "\" SettingsStore.Encode(Name) ".json"
 
-    ; True when Name would use the same file as an existing profile (Windows file names ignore case)
+    ; True when Name would use the same file as an existing profile or the app-wide settings file
+    ; (Windows file names ignore case)
     static NameTaken(Profiles, Name) {
+        if (SettingsStore.Encode(Name) ".json" = SETTINGS_NAME)
+            return true
         for Existing in Profiles
             if (SettingsStore.Encode(Existing) = SettingsStore.Encode(Name))
                 return true
