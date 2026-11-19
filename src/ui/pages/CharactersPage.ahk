@@ -1,6 +1,7 @@
 ﻿; Characters: one list of every character in the profile, and a details page per character
 class CharactersPage extends SettingsPage {
     static Cols := [0, 150, 130, 140, 90] ; Character (fills the rest), Hotkey, Colors, Never minimize, Hidden
+    static ColNames := ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"]
 
     Build() {
         G := this.G, B := Ui.C.Card
@@ -22,12 +23,19 @@ class CharactersPage extends SettingsPage {
         this.BtnEdit := this.Own(Ui.IconButton(G, Icons.pencil, "Edit character", (*) => this.Selected() ? this.OpenDetails(this.Selected()) : 0), L)
         this.BtnRemove := this.Own(Ui.IconButton(G, Icons.trash, "Remove character", (*) => this.RemoveCharacter()), L)
 
+        ; Column labels sort the list when clicked; a second click on the same one reverses it
+        this.SortCol := 1, this.SortDesc := false
         this.Headers := []
-        for Name in ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"]
-            this.Headers.Push(this.Own(Ui.Label(G, Name, Ui.C.Text2, , 9), L))
+        for i, Name in CharactersPage.ColNames {
+            h := this.Own(Ui.Label(G, Name, Ui.C.Text2, , 9, , "+0x100"), L) ; SS_NOTIFY for clicks
+            h.OnEvent("Click", ObjBindMethod(this, "SortBy", i))
+            Ui.Tip(G, h, "Sort by " StrLower(Name))
+            this.Headers.Push(h)
+        }
+        this.ShowSort()
 
         G.SetFont("s" Ui.Pt(10) " c" Ui.C.Text, Ui.FontName)
-        LV := this.LV := this.Own(Ui.List(G, ["Character", "Hotkey", "Colors", "Never minimize", "Hidden"], ObjBindMethod(this, "RowCells")), L)
+        LV := this.LV := this.Own(Ui.List(G, CharactersPage.ColNames, ObjBindMethod(this, "RowCells")), L)
         LV.OnEvent("DoubleClick", (lv, Row) => Row ? this.OpenDetails(this.Rows[Row]) : 0)
         this.Empty := this.Own(Ui.Label(G, "No characters match your search.", Ui.C.Text2, Ui.C.List, 10, , "Center"), L)
 
@@ -195,6 +203,7 @@ class CharactersPage extends SettingsPage {
         for c in this.Chars
             if (Query = "" || InStr(c.Name, Query) || InStr(c.Hotkey, Query))
                 this.Rows.Push(c)
+        this.SortRows()
         this.LV.Opt("-Redraw")
         this.LV.Delete()
         for i, c in this.Rows {
@@ -205,6 +214,56 @@ class CharactersPage extends SettingsPage {
         this.LV.Opt("+Redraw")
         this.Empty.Text := this.Chars.Length ? "No characters match your search." : "No characters yet. Add one, or add everyone who's logged in."
         this.Empty.Visible := this.View = "list" && this.Rows.Length = 0
+    }
+
+    ; Sorts by the clicked column, or reverses the order when it's already the sort column
+    SortBy(Col, *) {
+        if (Col = this.SortCol)
+            this.SortDesc := !this.SortDesc
+        else
+            this.SortCol := Col, this.SortDesc := false
+        this.ShowSort()
+        this.Fill()
+    }
+
+    ; Marks the sort column's label with the direction
+    ShowSort() {
+        for i, h in this.Headers
+            h.Text := CharactersPage.ColNames[i] (i = this.SortCol ? (this.SortDesc ? " ↓" : " ↑") : "")
+    }
+
+    ; Orders this.Rows by the sort column. Rows without a value in that column (no hotkey, default
+    ; colors, not set) stay at the end either way, and ties go by name. Only the order shown changes;
+    ; the profile keeps its stored order
+    SortRows() {
+        Rows := this.Rows
+        Loop Rows.Length - 1 { ; insertion sort: stable, and the list is short
+            i := A_Index + 1, c := Rows[i], j := i - 1
+            while (j >= 1 && this.CompareRows(Rows[j], c) > 0)
+                Rows[j + 1] := Rows[j], j--
+            Rows[j + 1] := c
+        }
+    }
+
+    CompareRows(a, b) {
+        ka := this.SortKey(a), kb := this.SortKey(b)
+        if ((ka = "") != (kb = ""))
+            return ka = "" ? 1 : -1
+        r := StrCompare(ka, kb, "Logical")
+        if this.SortDesc
+            r := -r
+        return r ? r : StrCompare(a.Name, b.Name, "Logical")
+    }
+
+    ; The text a row sorts on in the sort column; "" when the row has no value there
+    SortKey(c) {
+        switch this.SortCol {
+            case 1: return c.Name
+            case 2: return c.Hotkey
+            case 3: return (c.Border = "" && c.Text = "" && c.IABorder = "") ? "" : c.Border "|" c.Text "|" c.IABorder
+            case 4: return c.NeverMinimize ? "Yes" : ""
+            case 5: return c.Hidden ? "Yes" : ""
+        }
     }
 
     Selected() {
