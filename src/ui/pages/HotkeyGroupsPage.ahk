@@ -120,9 +120,9 @@ class HotkeyGroupsPage extends SettingsPage {
             Ui.Move(this.Heads[i], Hx + 10, y, w - 10, 22), Hx += w
         Ui.SetColumns(this.LV, Cols)
         y += 26
-        Ui.Move(this.LV, X, y, W, Y + H - y)
+        Bottom := this.ListToBottom(this.LV, X, y, W, H)
         Ui.Move(this.Empty, X, y + 40, W, 30)
-        return ""
+        return Bottom
     }
 
     LayoutDetails(X, Y, W, H) {
@@ -145,12 +145,11 @@ class HotkeyGroupsPage extends SettingsPage {
             Ui.Move(this.MHeads[i], Hx + 10, y, w - 10, 22), Hx += w
         Ui.SetColumns(this.MLV, Cols)
         y += 26
-        ListH := Max(220, Y + H - y)
-        Ui.Move(this.MLV, X, y, W, ListH)
+        Bottom := this.ListToBottom(this.MLV, X, y, W, H)
         Ui.Move(this.MEmpty, X, y + 40, W, 30)
         for c in this.DCtrls
             c.Redraw()
-        return y + ListH
+        return Bottom
     }
 
     ;## Group list

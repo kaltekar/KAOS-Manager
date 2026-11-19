@@ -134,10 +134,11 @@ class CharactersPage extends SettingsPage {
             Ui.Move(this.Headers[i], Hx + (i = 1 ? 30 : 10), y, c - 10, 22), Hx += c
         Ui.SetColumns(this.LV, Cols)
         y += 26
-        Ui.Move(this.LV, X, y, W, Y + H - y)
+        Bottom := this.ListToBottom(this.LV, X, y, W, H)
         Ui.Move(this.Empty, X, y + 40, W, 30)
         for c in this.LCtrls
             c.Redraw()
+        return Bottom
     }
 
     LayoutDetails(X, Y, W, H) {

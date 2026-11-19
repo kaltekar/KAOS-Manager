@@ -10,6 +10,8 @@ class Ui {
 
     static FontName := "Segoe UI"
     static Drawers := Map(), Painters := Map(), Scrollers := Map(), Tips := Map(), TipTexts := [], FontCache := Map(), Draggers := Map()
+    ; Window hwnd -> function(w, h) called with the new client size (pixels) whenever the window is resized
+    static Sizers := Map()
 
     ; Size of the whole settings UI, text and layout alike, relative to the Windows defaults
     static Zoom := 1.2
@@ -94,6 +96,13 @@ class Ui {
                 DllCall("SetTextColor", "Ptr", wParam, "UInt", Ui.ColorRef(Ui.C.Text))
                 DllCall("SetBkColor", "Ptr", wParam, "UInt", Ui.ColorRef(Ui.C.Field))
                 return Ui.Brush(Ui.C.Field)
+            }
+            ; WM_SIZE, except minimizing (wParam 1). Handled here, not with the Gui Size event, because
+            ; AutoHotkey holds that event back while the user drags the window's edge
+            if (uMsg = 0x5 && wParam != 1 && Ui.Sizers.Has(hWnd)) {
+                Result := DllCall("comctl32\DefSubclassProc", "Ptr", hWnd, "UInt", uMsg, "Ptr", wParam, "Ptr", lParam, "Ptr")
+                try Ui.Sizers[hWnd].Call(lParam & 0xFFFF, (lParam >> 16) & 0xFFFF)
+                return Result
             }
             ; Mouse back button (it arrives as APPCOMMAND_BROWSER_BACKWARD, passed up from child windows)
             if (uMsg = 0x319 && ((lParam >> 16) & 0x0FFF) = 1 && IsObject(Ui.OnBack)) {

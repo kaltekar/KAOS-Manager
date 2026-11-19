@@ -91,7 +91,7 @@ class SettingsWindow {
         SetTimer(this.LayoutTimer, 1000)
 
         Ui.Stack(G)
-        G.OnEvent("Size", (g, MinMax, w, h) => MinMax = -1 ? 0 : this.Layout(w, h))
+        Ui.Sizers[G.Hwnd] := ObjBindMethod(this, "Layout") ; live while the edge is dragged, unlike G.OnEvent("Size")
         G.OnEvent("Close", (*) => this.Close())
         this.RefreshProfiles()
         this.Current := ""
@@ -320,6 +320,7 @@ class SettingsWindow {
         for Hwnd in this.Gui
             if Ui.Drawers.Has(Hwnd)
                 Ui.Drawers.Delete(Hwnd)
+        Ui.Sizers.Delete(this.Gui.Hwnd)
         this.Gui.Destroy()
         SettingsWindow.Instance := "", Ui.OnBack := ""
         if (this.App.NeedRestart)
@@ -332,7 +333,7 @@ class SettingsWindow {
 ; position) and returns the bottom of the content, or "" for pages that fit the window by design
 class SettingsPage {
     __New(Win, Title, Icon) {
-        this.Win := Win, this.App := Win.App, this.Title := Title, this.Icon := Icon, this.ScrollY := 0, this.Loading := false
+        this.Win := Win, this.App := Win.App, this.Title := Title, this.Icon := Icon, this.ScrollY := 0, this.Fits := false, this.Loading := false
         this.Loaders := [], this.Bound := [], this.ProfileScoped := false, this.Rect := [0, 0, 100, 100]
         G := this.G := Gui("-Caption -DPIScale +Parent" Win.Gui.Hwnd)
         Ui.Init(G)
@@ -358,7 +359,13 @@ class SettingsPage {
         this.G.GetClientPos(, , &w, &h)
         W := Ui.Units(w), H := Ui.Units(h)
         Bottom := this.Layout(0, -this.ScrollY, W - 16, H)
-        if (Bottom = "") {
+        this.Fits := Bottom = ""
+        if this.Fits {
+            ; A page that fits never scrolls, so a scroll position left over from another view is dropped
+            if this.ScrollY {
+                this.ScrollY := 0
+                return this.DoLayout()
+            }
             DllCall("ShowScrollBar", "Ptr", this.G.Hwnd, "Int", 1, "Int", false)
             return
         }
@@ -374,8 +381,24 @@ class SettingsPage {
         DllCall("ShowScrollBar", "Ptr", this.G.Hwnd, "Int", 1, "Int", ContentH > H)
     }
 
+    ; Places a list at Top and gives it the rest of the page's height (H, as passed to Layout), so only
+    ; the list scrolls. Returns "" (the page fits), or, when the window is too short for even MinH, the
+    ; list's bottom so the page scrolls instead. The page bottom comes from H and the scroll position,
+    ; not from Layout's Y: variable names ignore case, so layouts that track "y" overwrite Y
+    ListToBottom(LV, X, Top, W, H, MinH := 110) {
+        ListH := H - this.ScrollY - Top
+        if (ListH >= MinH) {
+            Ui.Move(LV, X, Top, W, ListH)
+            return ""
+        }
+        Ui.Move(LV, X, Top, W, MinH)
+        return Top + MinH
+    }
+
     ; Mouse wheel and scrollbar messages for this page
     OnScroll(Msg, wParam) {
+        if this.Fits ; for example the mouse wheel passed up from a list that is already at its end
+            return
         Old := this.ScrollY
         if (Msg = 0x20A) { ; WM_MOUSEWHEEL
             Delta := (wParam >> 16) & 0xFFFF
