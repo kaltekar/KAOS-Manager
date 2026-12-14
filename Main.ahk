@@ -34,15 +34,20 @@ A_MaxHotKeysPerInterval := 10000
 ; Application identity
 APP_NAME := "EVE-ALT Preview"
 APP_SUBTITLE := "Alt Locator Tool"
-APP_VERSION := "1.5.0"
+APP_VERSION := "1.6.0"
 ;@Ahk2Exe-Let U_version = %A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 SETTINGS_WINDOW_TITLE := APP_NAME " - Settings"
-; Folder next to the exe with one file per profile, plus the app-wide settings file
-PROFILES_DIR := "profiles"
+; Settings live in the user's AppData, like a normal installed app, so the exe can sit in a read-only folder
+DATA_DIR := A_AppData "\" APP_NAME
+; One file per profile, plus the app-wide settings file
+PROFILES_DIR := DATA_DIR "\profiles"
+; Where versions up to 1.5.0 kept them: a profiles folder in the working directory (next to the exe). Copied on
+; first start; the old folder is left as a backup
+OLD_PROFILES_DIR := "profiles"
 ; App-wide settings. Its name is reserved: the profile loader skips it and no profile can use it
 SETTINGS_NAME := "EVE-ALT-Preview.json"
 SETTINGS_FILE := PROFILES_DIR "\" SETTINGS_NAME
-; Where earlier versions kept the settings file (next to the exe); moved into PROFILES_DIR on start
+; Where versions before profiles kept the settings file (next to the exe); moved into PROFILES_DIR on start
 OLD_SETTINGS_FILE := SETTINGS_NAME
 ; Settings file used by EVE-X Preview, copied to SETTINGS_FILE on first start
 LEGACY_SETTINGS_FILE := "EVE-X-Preview.json"

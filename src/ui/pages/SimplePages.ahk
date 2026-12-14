@@ -213,13 +213,13 @@ class AboutPage extends SettingsPage {
     SettingsPath() {
         Loop Files, SETTINGS_FILE
             return A_LoopFileFullPath
-        return A_WorkingDir "\" SETTINGS_FILE
+        return SETTINGS_FILE
     }
 
     ProfilesPath() {
         Loop Files, PROFILES_DIR, "D"
             return A_LoopFileFullPath
-        return A_WorkingDir "\" PROFILES_DIR
+        return PROFILES_DIR
     }
 
     Refresh() {

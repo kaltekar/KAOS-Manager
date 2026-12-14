@@ -7,7 +7,7 @@ How to run EVE-ALT Preview from source, build `EVE-ALT-Preview.exe` and publish 
 1. Clone or download this repository.
 2. Run `Main.ahk` with AutoHotkey v2. Either install [AutoHotkey v2](https://www.autohotkey.com/), or use the pinned copy the build fetches (see below): `.tools\AutoHotkey\AutoHotkey64.exe Main.ahk`.
 
-Like the exe, it keeps its settings in a `profiles` folder in its working directory: the repository folder when started as above. Git ignores that folder.
+Like the exe, it keeps its settings in `%APPDATA%\EVE-ALT Preview\profiles`, so running from source uses the same settings as the installed app. Install a build with `Install.ps1` (see the README).
 
 ## Building
 

@@ -8,6 +8,12 @@ class SettingsStore {
 
     static Load() {
         Defaults := JSON.Load(default_JSON)
+        ; Up to 1.5.0 the profiles were in a profiles folder next to the exe: copy them to AppData once.
+        ; The old folder is left as it is, as a backup
+        if (!DirExist(PROFILES_DIR) && DirExist(OLD_PROFILES_DIR)) {
+            DirCreate(DATA_DIR)
+            DirCopy(OLD_PROFILES_DIR, PROFILES_DIR)
+        }
         if !DirExist(PROFILES_DIR)
             DirCreate(PROFILES_DIR)
         ; Earlier versions kept the settings file next to the exe; move it in with the profiles

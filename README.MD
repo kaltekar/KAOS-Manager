@@ -33,8 +33,10 @@ EVE-ALT Preview runs on Windows. It shows live thumbnails of the running EVE cli
 ## How to use
 
 1. Download `EVE-ALT-Preview.exe` from the [Releases](https://github.com/kaltekar/EVE-ALT-Preview/releases) page. To build it yourself or run from source, see [BUILDING.md](BUILDING.md).
-2. Put `EVE-ALT-Preview.exe` in its own folder, for example on the desktop or in Documents. Do not use the Program Files folders, because the tool writes its settings next to itself.
-3. Start `EVE-ALT-Preview.exe`. It creates a `profiles` folder next to itself, with one file per profile and `EVE-ALT-Preview.json` for the app-wide settings. Keep the folder next to the exe. To back up all your settings, copy the folder; to share a profile, copy its file. Versions before this kept `EVE-ALT-Preview.json` next to the exe; it's moved into `profiles` on first start. No profile can be named `EVE-ALT-Preview`, because that's the settings file's name.
+2. Install it: put `Install.ps1` (in this repository) next to the exe and run `powershell -ExecutionPolicy Bypass -File .\Install.ps1`. It installs for your account only, no admin rights needed: the exe goes to `%LOCALAPPDATA%\Programs\EVE-ALT Preview`, with a Start menu shortcut and an entry in Settings > Apps > Installed apps (with an Uninstall button). Run it again with a newer exe to update. You can also just start the exe from any folder.
+3. Start EVE-ALT Preview. Its settings live in `%APPDATA%\EVE-ALT Preview\profiles`: one file per profile, and `EVE-ALT-Preview.json` for the app-wide settings. To back up all your settings, copy the folder; to share a profile, copy its file. No profile can be named `EVE-ALT-Preview`, because that's the settings file's name.
+
+   Versions up to 1.5.0 kept the `profiles` folder next to the exe. When the new version starts from that folder, it copies the profiles to AppData once and leaves the old folder as a backup. If the new version is installed somewhere else, bring them along with `Install.ps1 -ImportProfiles "<old folder>\profiles"`.
 4. A tray icon appears in the bottom right of the taskbar. Right-click it to reach the menu.
 5. Choose "Settings" (or double-click the tray icon) to open the settings window. Create a profile with the + button next to the profile list; the Default profile is a read-only template.
 6. Add your characters under Characters and adjust the other sections as you like. Changes are saved as you make them.
@@ -45,9 +47,9 @@ When thumbnails or clients are no longer where they were saved (you moved or res
 
 ### Upgrading from EVE-X Preview
 
-If there is an `EVE-X-Preview.json` next to the exe and no EVE-ALT Preview settings file yet, EVE-ALT Preview copies it to `profiles\EVE-ALT-Preview.json` on first start, so your profiles, hotkeys and positions carry over. The original `EVE-X-Preview.json` is left untouched as a backup.
+If there is an `EVE-X-Preview.json` next to the exe and no EVE-ALT Preview settings file yet, EVE-ALT Preview copies it to its settings file on first start, so your profiles, hotkeys and positions carry over. The original `EVE-X-Preview.json` is left untouched as a backup.
 
-Settings from before profiles had their own files (everything in `EVE-ALT-Preview.json`) are split automatically on first start; the original file is kept as `profiles\EVE-ALT-Preview.json.bak`.
+Settings from before profiles had their own files (everything in `EVE-ALT-Preview.json`) are split automatically on first start; the original file is kept as `EVE-ALT-Preview.json.bak` in the profiles folder.
 
 If a profile file can't be read, EVE-ALT Preview says so, skips it and leaves the file unchanged, so it can be repaired or restored from a backup. Settings files are written through a temporary file, so an interrupted save doesn't leave a damaged file behind.
 
@@ -203,7 +205,7 @@ Hotkeys use AutoHotkey syntax. For details see [Hotkey Modifier Symbols](https:/
 | `src/ui/CharacterStore.ahk` | Joins the per-character settings lists into one record per character and writes them back |
 | `src/ui/Icons.ahk` | Tabler icon code points (generated) |
 | `src/Propertys.ahk` | Settings properties backed by the in-memory settings |
-| `src/SettingsStore.ahk` | Loading and saving: one file per profile in `profiles\`, with the app-wide settings in `profiles\EVE-ALT-Preview.json`, migration from the single-file format |
+| `src/SettingsStore.ahk` | Loading and saving: one file per profile in `%APPDATA%\EVE-ALT Preview\profiles`, with the app-wide settings in `EVE-ALT-Preview.json` there; migration from the folder next to the exe and from the single-file format |
 | `Lib/LiveThumb.ahk` | Windows DWM live thumbnail wrapper |
 | `Lib/json.ahk` | JSON parser/serializer |
 | `Lib/DefaultJSON.ahk` | Default settings |
