@@ -1,6 +1,6 @@
 # Kaos.Settings
 
-The settings window (`KAOS-Manager-Settings.exe`): WPF, Fluent dark theme, MVVM with CommunityToolkit.Mvvm. The engine starts it from its own folder; it talks to the engine over the pipe. See "Settings app" in `Rewrite Design.md` for what each page must do.
+The settings window (`KAOS-Manager-Settings.exe`): WPF, Fluent dark theme, MVVM with CommunityToolkit.Mvvm. The engine starts it from its own folder; it talks to the engine over the pipe.
 
 ```
 App.xaml(.cs)        start-up: options, single instance, connection, session, window

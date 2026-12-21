@@ -49,7 +49,7 @@ internal enum RecordOutcome { None, Recording, Recorded, Cancelled }
 /// <see cref="Table"/> and the condition flags are written by the main thread and read here; a table is
 /// never changed after it's built, so swapping the reference is enough (apart from its per-binding
 /// "target online" flags, each a single volatile bool).</para>
-/// <para>Rules (see "Matching" and "Phase 2 decisions" in Rewrite Design.md):</para>
+/// <para>Rules:</para>
 /// <list type="bullet">
 /// <item>A binding fires on its trigger's first key-down, once per press: auto-repeat never fires it again. Its trigger is always blocked: the game never sees it.</item>
 /// <item>Its held keys must all be down. Ctrl, Shift, Alt and Win match either side; side-specific names only that side; any key can be held.</item>

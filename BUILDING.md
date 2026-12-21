@@ -27,7 +27,6 @@ How to build KAOS Manager from source, run it, test it and publish a release. To
 | `tools/` | `build.ps1` (builds everything) and `release.ps1` (publishes a release) |
 | `build.cmd`, `release.cmd` | Run those two scripts |
 | `BUILDING.md` | Building from source and publishing a release |
-| `Rewrite Design.md` | Design notes of the 2.0 rewrite, written before the rename to KAOS Manager |
 
 Compatibility-sensitive names that must stay stable: the EVE process name `exefile.exe` and the `EVE - <character>` client window titles.
 
