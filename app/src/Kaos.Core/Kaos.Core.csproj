@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Settings model, hotkey model and pipe protocol, shared by the engine (NativeAOT) and the settings app (WPF) -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kaos.Tests" />
+  </ItemGroup>
+
+</Project>

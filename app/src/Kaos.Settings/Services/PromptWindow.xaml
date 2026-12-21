@@ -1,0 +1,24 @@
+<Window x:Class="Kaos.Settings.Services.PromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="460" SizeToContent="Height" MinHeight="150"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Heading" Grid.Row="0" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12" />
+        <TextBlock x:Name="Message" Grid.Row="1" TextWrapping="Wrap" />
+        <TextBox x:Name="Input" Grid.Row="2" Margin="0,12,0,0" Visibility="Collapsed" TextChanged="OnInputChanged" />
+        <!-- In place of the text box when there are suggestions: type a name or pick one -->
+        <ComboBox x:Name="InputChoice" Grid.Row="2" Margin="0,12,0,0" Visibility="Collapsed" IsEditable="True" IsTextSearchEnabled="True"
+                  HorizontalAlignment="Stretch" TextBoxBase.TextChanged="OnInputChanged" SelectionChanged="OnChoiceChanged" />
+        <TextBlock x:Name="InputError" Grid.Row="3" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"
+                   Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+        <StackPanel x:Name="Buttons" Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0" />
+    </Grid>
+</Window>

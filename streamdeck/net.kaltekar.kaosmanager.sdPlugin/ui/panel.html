@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="pi.css" />
+</head>
+<body>
+  <div class="row">
+    <label for="mode">Press</label>
+    <select id="mode">
+      <option value="open">Open KAOS Manager profile</option>
+      <option value="back">Back to previous profile</option>
+    </select>
+  </div>
+  <script src="pi.js"></script>
+  <script>
+    const mode = document.getElementById('mode');
+    const show = () => {
+      mode.value = PI.settings.mode === 'back' ? 'back' : 'open';
+    };
+    PI.onSettings = show;
+    PI.onData = () => {};
+    mode.addEventListener('change', () => saveSettings({ mode: mode.value }));
+  </script>
+</body>
+</html>

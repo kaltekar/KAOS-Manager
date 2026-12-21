@@ -1,0 +1,46 @@
+<UserControl x:Class="Kaos.Settings.Controls.FontPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="NameBox" Grid.Column="0" MinWidth="200" VerticalAlignment="Center"
+                 ToolTip="Type to search the installed fonts"
+                 TextChanged="OnTextChanged" PreviewKeyDown="OnTextKeyDown" LostKeyboardFocus="OnTextLostFocus" />
+        <ToggleButton x:Name="OpenButton" Grid.Column="1" Margin="4,0,0,0" Padding="8" ToolTip="Show the installed fonts"
+                      IsChecked="{Binding IsOpen, ElementName=Flyout, Mode=TwoWay}" Checked="OnOpened">
+            <TextBlock Style="{StaticResource IconStyle}" FontSize="10" Text="&#xE70D;" />
+        </ToggleButton>
+        <TextBlock x:Name="MissingIcon" Grid.Column="2" Style="{StaticResource IconStyle}" Margin="8,0,0,0" Text="&#xE7BA;"
+                   Foreground="{DynamicResource SystemFillColorCautionBrush}" Visibility="Collapsed"
+                   ToolTip="This font isn't installed. Windows uses a similar font instead." />
+
+        <Popup x:Name="Flyout" PlacementTarget="{Binding ElementName=NameBox}" Placement="Bottom" VerticalOffset="4"
+               StaysOpen="False" AllowsTransparency="True" Closed="OnFlyoutClosed">
+            <Border Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="4" Margin="0,0,8,8"
+                    MinWidth="{Binding ActualWidth, ElementName=NameBox}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.4" />
+                </Border.Effect>
+                <Grid>
+                    <ListBox x:Name="FontList" MaxHeight="320" MinWidth="260" BorderThickness="0" Background="Transparent"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                             PreviewMouseLeftButtonUp="OnListClick" KeyDown="OnListKeyDown">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="15" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="NoMatch" Text="No installed font matches." Margin="12,8" Visibility="Collapsed"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

@@ -1,0 +1,12 @@
+<UserControl x:Class="Kaos.Settings.Controls.NumberBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Orientation="Horizontal">
+        <!-- A fixed width, so the box doesn't grow or shrink while typing -->
+        <TextBox x:Name="InputBox" Width="88" VerticalAlignment="Center" HorizontalContentAlignment="Right"
+                 TextChanged="OnTextChanged" LostKeyboardFocus="OnLostFocus" PreviewKeyDown="OnKeyDown"
+                 PreviewMouseWheel="OnMouseWheel" />
+        <TextBlock x:Name="SuffixText" Margin="8,0,0,0" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    </StackPanel>
+</UserControl>

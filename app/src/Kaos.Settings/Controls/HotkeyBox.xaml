@@ -1,0 +1,36 @@
+<UserControl x:Class="Kaos.Settings.Controls.HotkeyBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <StackPanel x:Name="TopRow" Orientation="Horizontal">
+            <!-- Fixed widths, so the row around it doesn't shift while recording or typing -->
+            <!-- The recording and error outline: a ring of its own, since the text box's template redraws its border on hover and focus -->
+            <Border x:Name="Outline" BorderThickness="2" BorderBrush="Transparent" CornerRadius="6" VerticalAlignment="Center">
+                <TextBox x:Name="InputBox" Width="160"
+                         TextChanged="OnTextChanged" PreviewKeyDown="OnKeyDown" LostKeyboardFocus="OnLostFocus" />
+            </Border>
+            <Button x:Name="RecordButton" Style="{StaticResource IconButtonStyle}" Margin="4,0,0,0" AutomationProperties.Name="Record hotkey" Click="OnRecordClick" PreviewMouseLeftButtonDown="OnRecordMouseDown" ToolTipService.ShowOnDisabled="True">
+                <!-- Dimmed by hand while disabled: the Fluent button doesn't dim content with its own colors -->
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEnabled, ElementName=RecordButton}" Value="False">
+                                    <Setter Property="Opacity" Value="0.4" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock x:Name="RecordIcon" Style="{StaticResource IconStyle}" FontSize="12" Text="&#xE7C8;"
+                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                    <TextBlock x:Name="RecordText" Text="Record" Visibility="Collapsed" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="ClearButton" Style="{StaticResource IconButtonStyle}" Content="&#xE711;" FontSize="12" Margin="4,0,0,0"
+                    ToolTip="Clear" AutomationProperties.Name="Clear hotkey" Click="OnClearClick" />
+        </StackPanel>
+        <!-- Wraps at the row's width, so a long line never widens the control and shifts the row -->
+        <TextBlock x:Name="StatusText" Margin="0,4,0,0" Visibility="Collapsed" Style="{StaticResource HintTextStyle}"
+                   TextWrapping="Wrap" HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=TopRow}" />
+    </StackPanel>
+</UserControl>

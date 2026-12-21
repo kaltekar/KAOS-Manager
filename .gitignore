@@ -1,16 +1,28 @@
-# Compiled builds
+# Built programs
 *.exe
 
-# User settings created at runtime
+# Settings of the 1.x versions, which kept them next to the exe
 EVE-ALT-Preview*.json
 EVE-ALT-Preview.json.*
-profiles/
+/profiles/
 EVE-X-Preview.json
 
 __pycache__/
 
-# Build tools fetched by tools/get-build-tools.ps1
+# Build tools of the 1.x versions (AutoHotkey)
 .tools/
 
 # Release notes written by tools/release.ps1
 .release/
+
+# .NET build output (app/)
+bin/
+obj/
+*.user
+.vs/
+
+# Stream Deck plugin log, written when it runs from the repository
+streamdeck/*.sdPlugin/logs/
+
+# Release build output (tools/build.ps1)
+/dist/

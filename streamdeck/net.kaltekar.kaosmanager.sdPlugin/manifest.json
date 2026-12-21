@@ -1,0 +1,142 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "net.kaltekar.kaosmanager",
+  "Name": "KAOS Manager",
+  "Version": "2.0.0.0",
+  "Author": "Kaltekar",
+  "Description": "An ALTernative to KAOS. Switch KAOS Manager profiles and run its actions from the Stream Deck.",
+  "URL": "https://github.com/kaltekar/KAOS-Manager",
+  "Icon": "imgs/plugin",
+  "Category": "KAOS Manager",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "code/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "7.0"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24"
+  },
+  "Actions": [
+    {
+      "Name": "KAOS panel",
+      "UUID": "net.kaltekar.kaosmanager.panel",
+      "Tooltip": "Opens the KAOS Manager Stream Deck profile (or goes back); shows the loaded profile, suspend and clients.",
+      "Icon": "imgs/action-panel",
+      "PropertyInspectorPath": "ui/panel.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/key-off",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        },
+        {
+          "Image": "imgs/key-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Switch profile",
+      "UUID": "net.kaltekar.kaosmanager.profile",
+      "Tooltip": "Loads a profile; lit while it's loaded.",
+      "Icon": "imgs/action-profile",
+      "PropertyInspectorPath": "ui/profile.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key-off",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        },
+        {
+          "Image": "imgs/key-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Action",
+      "UUID": "net.kaltekar.kaosmanager.action",
+      "Tooltip": "Suspend hotkeys, pause previews, minimize, a character or a group.",
+      "Icon": "imgs/action-run",
+      "PropertyInspectorPath": "ui/action.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/key-off",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        },
+        {
+          "Image": "imgs/key-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 10
+        }
+      ],
+      "UserTitleEnabled": false
+    },
+    {
+      "Name": "Profile dial",
+      "UUID": "net.kaltekar.kaosmanager.dial",
+      "Tooltip": "Turn to pick a profile, press to load it.",
+      "Icon": "imgs/action-dial",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$A1",
+        "Icon": "imgs/dial",
+        "TriggerDescription": {
+          "Rotate": "Pick profile",
+          "Push": "Load",
+          "Touch": "Load"
+        }
+      },
+      "States": [
+        {
+          "Image": "imgs/key-off"
+        }
+      ]
+    }
+  ],
+  "Profiles": [
+    {
+      "Name": "profiles/KAOS Manager (Stream Deck)",
+      "DeviceType": 0,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true
+    },
+    {
+      "Name": "profiles/KAOS Manager (Mobile)",
+      "DeviceType": 3,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true
+    },
+    {
+      "Name": "profiles/KAOS Manager (Virtual)",
+      "DeviceType": 11,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true
+    }
+  ]
+}

@@ -1,25 +1,26 @@
-EVE-ALT Preview (Alt Locator Tool)
+KAOS Manager - An ALTernative to KAOS.
+KAOS: KAOS Alt Organizational System.
 Copyright (c) 2026 Kaltekar
 
 This product is an independent fork of EVE-X Preview:
   EVE-X Preview, Copyright (c) 2024 g0nzo83, MIT License
   https://github.com/g0nzo83/EVE-X-Preview
-  (forked via https://github.com/kaltekar/EVE-ALT-Preview)
+  (forked via https://github.com/kaltekar/KAOS-Manager)
 
 EVE-X Preview follows the approach of EVE-O Preview:
   https://github.com/EveOPlus/eve-o-preview
 
-Third-party components included in Lib/:
-  LiveThumb.ahk - by cyruz (http://ciroprincipe.info), WTFPL,
-                  AHK v2 conversion by g0nzo83
-  json.ahk      - by thqby and HotKeyIt (based on HotKeyIt/Yaml),
-                  modified by g0nzo83
-
-Icons in assets/icons/tabler-icons-subset.ttf:
+Icons in the Stream Deck plugin (streamdeck/net.kaltekar.kaosmanager.sdPlugin/code/tabler.js):
   Tabler Icons (https://tabler.io/icons), MIT License,
   Copyright (c) 2020-2026 Pawel Kuna. Full license text in
-  assets/icons/LICENSE-tabler-icons.txt. The font is a subset of the
-  @tabler/icons-webfont 3.48.0 package made by assets/icons/make_icon_font.py.
+  streamdeck/net.kaltekar.kaosmanager.sdPlugin/code/TABLER-LICENSE.txt.
 
-EVE Online and all related names are trademarks of CCP hf. EVE-ALT Preview
-is not affiliated with or endorsed by CCP hf.
+The settings app includes CommunityToolkit.Mvvm (https://github.com/CommunityToolkit/dotnet),
+MIT License, Copyright (c) .NET Foundation and Contributors.
+
+The installer is built with the WiX Toolset (https://wixtoolset.org), Microsoft Reciprocal
+License (MS-RL); the installer contains WiX's own custom action and dialog code.
+
+© 2014 CCP hf. All rights reserved. "EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
+
+This material is used with limited permission of CCP Games. No official affiliation or endorsement by CCP Games is stated or implied.

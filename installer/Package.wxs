@@ -1,0 +1,173 @@
+<!--
+  KAOS Manager's MSI: installs for the current Windows account only, in %LOCALAPPDATA%\Programs\KAOS Manager, so it
+  needs no administrator rights. Start menu shortcut; the Stream Deck plugin file goes along, and the last page offers
+  to open it (Stream Deck then asks to install it) when Stream Deck is installed.
+
+  Before files are replaced or removed, the installed engine is asked to quit with its own quit option: it ignores
+  close messages, so Windows Installer can't close it. Settings and logs (%APPDATA% and %LOCALAPPDATA%\KAOS Manager)
+  are never touched, also not on uninstall.
+
+  Silent install:                                  msiexec /i KAOS-Manager-<version>.msi /qn
+  Silent uninstall:                                msiexec /x KAOS-Manager-<version>.msi /qn
+
+  The version is Version in app\Directory.Build.props, without any -suffix. A newer MSI replaces an older one; the
+  same version installs over itself. Keep UpgradeCode as it is: it is how Windows knows a new MSI replaces the old one.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="KAOS Manager" Manufacturer="Kaltekar" Version="$(var.ProductVersion)"
+           UpgradeCode="2392C2ED-B16E-4742-A057-222993649DFD" Scope="perUser" Compressed="yes">
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of KAOS Manager is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="KaosManager.ico" SourceFile="$(var.Root)\Icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="KaosManager.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/kaltekar/KAOS-Manager" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="KAOS Manager" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <!-- Per-user components: each has an HKCU value as its key path, as Windows Installer wants for files in a profile -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="Engine" Guid="9394FCAF-8049-47EA-80E5-4D094B4F200B">
+        <File Id="EngineExe" Source="$(var.AppDir)\KAOS-Manager.exe" />
+        <RegistryValue Root="HKCU" Key="Software\KAOS Manager\Installer" Name="Engine" Value="1" Type="integer" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+        <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="KAOS Manager" Target="[#EngineExe]"
+                  WorkingDirectory="INSTALLFOLDER" Description="Thumbnails and window switching for EVE Online clients" />
+        <RemoveRegistryKey Root="HKCU" Key="Software\KAOS Manager\Installer" Action="removeOnUninstall" />
+      </Component>
+      <Component Id="Settings" Guid="70560C41-8101-42AD-9691-CA6D15356AF6">
+        <File Id="SettingsExe" Source="$(var.AppDir)\KAOS-Manager-Settings.exe" />
+        <RegistryValue Root="HKCU" Key="Software\KAOS Manager\Installer" Name="Settings" Value="1" Type="integer" KeyPath="yes" />
+      </Component>
+      <Component Id="Plugin" Guid="1DB8D998-5529-469E-AB72-2732412A0408">
+        <File Id="PluginFile" Name="KAOS-Manager.streamDeckPlugin" Source="$(var.PluginPath)" />
+        <RegistryValue Root="HKCU" Key="Software\KAOS Manager\Installer" Name="Plugin" Value="1" Type="integer" KeyPath="yes" />
+      </Component>
+      <Component Id="Legal" Guid="1B0EF7DC-BF5B-4F08-A93F-D9F17473F567">
+        <File Id="LicenseFile" Name="LICENSE.txt" Source="$(var.Root)\LICENSE" />
+        <File Id="NoticeFile" Name="NOTICE.txt" Source="$(var.Root)\NOTICE" />
+        <RegistryValue Root="HKCU" Key="Software\KAOS Manager\Installer" Name="Legal" Value="1" Type="integer" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <!-- Stop the installed engine before its files are checked for being in use (an upgrade or uninstall) -->
+    <SetProperty Id="WixQuietExecCmdLine" Before="StopEngine" Sequence="execute"
+                 Value="&quot;[INSTALLFOLDER]KAOS-Manager.exe&quot; --quit"
+                 Condition="WIX_UPGRADE_DETECTED OR Installed" />
+    <CustomAction Id="StopEngine" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec" Execute="immediate" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="StopEngine" Before="InstallValidate" Condition="WIX_UPGRADE_DETECTED OR Installed" />
+    </InstallExecuteSequence>
+
+    <!-- Set by the first page's Remove button, so the last page says it's removed -->
+    <Property Id="KAOSREMOVE" Secure="yes" />
+
+    <!-- The last page's choices. They run from the installer window, as the user: a program started by the
+         installer service (a custom action in the execute sequence) gets the service's environment. -->
+    <Property Id="LAUNCHAPP" Value="1" />
+    <Property Id="INSTALLPLUGIN" Value="1" />
+    <Property Id="STREAMDECK">
+      <DirectorySearch Id="StreamDeckFolder" Path="[AppDataFolder]Elgato\StreamDeck" Depth="0" />
+    </Property>
+    <!-- Plain program starts from the installer window's own process. (WixShellExec starts them from a custom action
+         host, which takes what it started down with it when it ends.) The plugin file is opened through Explorer, so
+         Stream Deck, its file type's program, asks to install it. -->
+    <CustomAction Id="StartEngine" FileRef="EngineExe" ExeCommand="" Return="asyncNoWait" />
+    <CustomAction Id="OpenPlugin" Directory="INSTALLFOLDER" ExeCommand="&quot;[WindowsFolder]explorer.exe&quot; &quot;[#PluginFile]&quot;" Return="asyncNoWait" />
+
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.Root)\installer\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.Root)\installer\dialog.bmp" />
+
+    <UI Id="KaosUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <TextStyle Id="KaosFont_Heading" FaceName="Segoe UI" Size="14" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="UserExit" />
+
+      <!-- First page: install, update or (when this version is installed) remove -->
+      <Dialog Id="KaosStartDlg" Width="370" Height="270" Title="[ProductName]">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.WelcomeDlgBitmap)" />
+        <Control Id="InstallTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="{\KaosFont_Heading}Install KAOS Manager" ShowCondition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" HideCondition="Installed OR WIX_UPGRADE_DETECTED" />
+        <Control Id="UpdateTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="{\KaosFont_Heading}Update KAOS Manager" ShowCondition="NOT Installed AND WIX_UPGRADE_DETECTED" HideCondition="Installed OR NOT WIX_UPGRADE_DETECTED" />
+        <Control Id="RemoveTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="{\KaosFont_Heading}KAOS Manager is installed" ShowCondition="Installed" HideCondition="NOT Installed" />
+        <Control Id="Version" Type="Text" X="135" Y="62" Width="220" Height="15" Transparent="yes" NoPrefix="yes" Text="Version [ProductVersion], for this Windows account." />
+        <Control Id="Note" Type="Text" X="135" Y="84" Width="220" Height="60" Transparent="yes" NoPrefix="yes"
+                 Text="A running KAOS Manager is closed first. Your profiles and settings are kept." ShowCondition="Installed OR WIX_UPGRADE_DETECTED" HideCondition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
+                 Text="Install" ShowCondition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" HideCondition="Installed OR WIX_UPGRADE_DETECTED">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Update" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
+                 Text="Update" ShowCondition="NOT Installed AND WIX_UPGRADE_DETECTED" HideCondition="Installed OR NOT WIX_UPGRADE_DETECTED">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Remove" Type="PushButton" X="236" Y="243" Width="56" Height="17"
+                 Text="Remove" ShowCondition="Installed" HideCondition="NOT Installed">
+          <Publish Property="KAOSREMOVE" Value="1" />
+          <Publish Event="Remove" Value="All" />
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- Last page: start the app and open the Stream Deck plugin, as ticked -->
+      <Dialog Id="KaosEndDlg" Width="370" Height="270" Title="[ProductName]">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
+        <Control Id="InstalledTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="{\KaosFont_Heading}KAOS Manager is ready" HideCondition="KAOSREMOVE" />
+        <Control Id="RemovedTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
+                 Text="{\KaosFont_Heading}KAOS Manager is removed" ShowCondition="KAOSREMOVE" HideCondition="NOT KAOSREMOVE" />
+        <Control Id="RemovedNote" Type="Text" X="135" Y="62" Width="220" Height="60" Transparent="yes" NoPrefix="yes"
+                 Text="Your profiles and settings are still in %APPDATA%\KAOS Manager." ShowCondition="KAOSREMOVE" HideCondition="NOT KAOSREMOVE" />
+        <Control Id="LaunchBox" Type="CheckBox" X="135" Y="150" Width="220" Height="17" Property="LAUNCHAPP" CheckBoxValue="1"
+                 Text="Start KAOS Manager" HideCondition="KAOSREMOVE" />
+        <Control Id="PluginBox" Type="CheckBox" X="135" Y="172" Width="220" Height="17" Property="INSTALLPLUGIN" CheckBoxValue="1"
+                 Text="Install the Stream Deck plugin" HideCondition="NOT STREAMDECK OR KAOSREMOVE" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="Finish">
+          <Publish Event="DoAction" Value="StartEngine" Condition="LAUNCHAPP = 1 AND NOT KAOSREMOVE" />
+          <Publish Event="DoAction" Value="OpenPlugin" Condition="INSTALLPLUGIN = 1 AND STREAMDECK AND NOT KAOSREMOVE" />
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="KaosStartDlg" After="CostFinalize" Condition="NOT RESUME" />
+        <Show Dialog="KaosEndDlg" OnExit="success" />
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="KaosEndDlg" OnExit="success" />
+      </AdminUISequence>
+    </UI>
+    <UIRef Id="WixUI_Common" />
+
+  </Package>
+</Wix>

@@ -1,56 +1,74 @@
-"""Generates the EVE-ALT Preview icons (Icon.ico, Icon-Suspend.ico) and assets/logo-256.png.
+"""Generates the KAOS Manager icons (Icon.ico, Icon-Suspend.ico) and assets/logo-256.png.
 
-Requires Pillow and the Windows Bahnschrift font. Usage, from the repository root:
+The mark: a 3 x 3 grid of window tiles, the middle one larger and lit (the brand package's kaos-mark-color.svg,
+on a 256 grid). Sizes up to 32 px are drawn pixel by pixel on a fitted grid, so the tiles stay apart; larger ones
+are drawn from the 256 grid and scaled down. The suspend icon lights the middle tile amber instead of purple.
+
+Requires Pillow. Usage, from the repository root:
     python assets/make_icons.py .
 """
 import sys
-from PIL import Image, ImageDraw, ImageFont
-out = sys.argv[1]
+from PIL import Image, ImageDraw, ImageFilter
+
 SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
-BG, BG2 = (14, 17, 21), (24, 30, 37)
-THEMES = {"Icon": (88, 196, 220), "Icon-Suspend": (226, 146, 52)}  # cyan active, amber suspended
+BG, BG_EDGE = (11, 17, 30), (49, 46, 89)
+TILE, TILE_EDGE, TILE_SMALL = (76, 58, 105), (124, 92, 157), (98, 78, 136)
+THEMES = {"Icon": (139, 92, 246), "Icon-Suspend": (226, 146, 52)}  # purple active, amber suspended
 
-def font(px, weight):
-    f = ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", px)
-    f.set_variation_by_axes([weight, 75])  # wght, wdth (condensed)
-    return f
+# 256 grid: outer tiles at 34, 100, 166 (56 wide), the lit one 78..178
+OUTER = [(x, y) for y in (34, 100, 166) for x in (34, 100, 166) if (x, y) != (100, 100)]
 
-def render(size, accent):
-    S = 8; W = size * S
+# Fitted grids for small sizes: (tile start offsets, tile size, lit tile start, lit tile end, background radius)
+SMALL = {
+    16: ((1, 6, 11), 4, 5, 10, 3),
+    20: ((2, 8, 14), 4, 6, 13, 4),
+    24: ((1, 9, 17), 6, 7, 16, 5),
+    32: ((2, 12, 22), 8, 9, 22, 6),
+}
+
+
+def small(size, lit):
+    starts, t, c0, c1, r = SMALL[size]
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, size - 1, size - 1], r, fill=BG)
+    edge = size >= 32
+    for y in starts:
+        for x in starts:
+            if (x, y) == (starts[1], starts[1]):
+                continue
+            d.rounded_rectangle([x, y, x + t - 1, y + t - 1], 1 if t <= 6 else 2,
+                                fill=TILE if edge else TILE_SMALL, outline=TILE_EDGE if edge else None)
+    d.rounded_rectangle([c0, c0, c1, c1], 1 if size <= 20 else 2, fill=lit)
+    return im
+
+
+def large(size, lit):
+    S = 4 if size >= 128 else 8
+    W = size * S
+    k = W / 256
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    r = int(W * 0.14)
-    d.rounded_rectangle([0, 0, W - 1, W - 1], r, fill=BG)
-    # subtle top panel gradient
-    for y in range(W // 2):
-        a = 1 - y / (W / 2)
-        c = tuple(int(BG[i] + (BG2[i] - BG[i]) * a) for i in range(3))
-        d.line([(r // 2, y + r // 3), (W - r // 2, y + r // 3)], fill=c)
-    d.rounded_rectangle([0, 0, W - 1, W - 1], r, outline=accent, width=max(S, int(W * (0.045 if size < 64 else 0.028))))
-    # corner brackets
-    m, L, t = int(W * 0.16), int(W * 0.14), max(S, int(W * 0.035))
-    dim = tuple(int(c * 0.55) for c in accent)
-    for (x, y, sx, sy) in [(m, m, 1, 1), (W - m, m, -1, 1), (m, W - m, 1, -1), (W - m, W - m, -1, -1)]:
-        if size >= 32:
-            d.line([(x, y), (x + sx * L, y)], fill=dim, width=t)
-            d.line([(x, y), (x, y + sy * L)], fill=dim, width=t)
-    # ALT wordmark
-    fs = int(W * (0.50 if size >= 32 else 0.56))
-    f = font(fs, 700)
-    bb = d.textbbox((0, 0), "ALT", font=f)
-    tw, th = bb[2] - bb[0], bb[3] - bb[1]
-    if tw > W * 0.84:
-        f = font(int(fs * W * 0.84 / tw), 700); bb = d.textbbox((0, 0), "ALT", font=f); tw, th = bb[2]-bb[0], bb[3]-bb[1]
-    ty = (W - th) / 2 - bb[1] - (W * 0.03 if size >= 32 else 0)
-    d.text(((W - tw) / 2 - bb[0], ty), "ALT", font=f, fill=(232, 238, 242))
-    # accent underline
-    if size >= 24:
-        uy = ty + bb[3] + W * 0.07
-        d.rectangle([W * 0.30, uy, W * 0.70, uy + max(S, W * 0.035)], fill=accent)
+    d.rounded_rectangle([8 * k, 8 * k, 248 * k, 248 * k], 44 * k, fill=BG, outline=BG_EDGE, width=max(1, round(4 * k)))
+    for x, y in OUTER:
+        d.rounded_rectangle([x * k, y * k, (x + 56) * k, (y + 56) * k], 10 * k, fill=TILE, outline=TILE_EDGE,
+                            width=max(1, round(4 * k)))
+    # The lit tile's soft glow, then the tile
+    glow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle([78 * k, 78 * k, 178 * k, 178 * k], 14 * k, fill=lit + (140,))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(6 * k)))
+    d.rounded_rectangle([78 * k, 78 * k, 178 * k, 178 * k], 14 * k, fill=lit)
     return im.resize((size, size), Image.LANCZOS)
 
-for name, accent in THEMES.items():
-    imgs = [render(s, accent) for s in SIZES]
-    imgs[-1].save(f"{out}/{name}.ico", sizes=[(s, s) for s in SIZES], append_images=imgs[:-1])
-    if name == "Icon":
-        imgs[-1].save(f"{out}/assets/logo-256.png")
+
+def render(size, lit):
+    return small(size, lit) if size in SMALL else large(size, lit)
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    for name, lit in THEMES.items():
+        imgs = [render(s, lit) for s in SIZES]
+        imgs[-1].save(f"{out}/{name}.ico", sizes=[(s, s) for s in SIZES], append_images=imgs[:-1])
+        if name == "Icon":
+            imgs[-1].save(f"{out}/assets/logo-256.png")

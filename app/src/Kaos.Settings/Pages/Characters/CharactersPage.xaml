@@ -1,0 +1,176 @@
+<UserControl x:Class="Kaos.Settings.Pages.Characters.CharactersPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Kaos.Settings.Controls"
+             xmlns:local="clr-namespace:Kaos.Settings.Pages.Characters"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=local:CharactersPageViewModel}"
+             d:DesignWidth="800" d:DesignHeight="600">
+    <UserControl.Resources>
+        <Style x:Key="AxisLabelStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="32,24,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.ColumnSpan="2" Style="{StaticResource PageTitleStyle}" Text="Characters" />
+
+        <!-- The list, with its buttons under it -->
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,16,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ListBox ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter, Mode=TwoWay}"
+                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.Name="Characters">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:CharacterRow}">
+                            <Grid Margin="2,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Ellipse Grid.Column="1" Width="8" Height="8" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Online"
+                                         Fill="{DynamicResource SystemFillColorSuccessBrush}"
+                                         Visibility="{Binding IsOnline, Converter={StaticResource VisibleWhenTrue}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Style="{StaticResource IconButtonStyle}" Content="&#xE710;" ToolTip="Add character"
+                            Command="{Binding AddCommand}" AutomationProperties.Name="Add character" />
+                    <Button Style="{StaticResource IconButtonStyle}" Content="&#xE716;" ToolTip="Add all characters" Margin="4,0,0,0"
+                            Command="{Binding AddOnlineCommand}" AutomationProperties.Name="Add all characters" />
+                    <Button Style="{StaticResource IconButtonStyle}" Content="&#xE738;" ToolTip="Remove character" Margin="4,0,0,0"
+                            Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove character" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- The selected character -->
+        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <!-- Shared sizes line up the two position cards' columns -->
+            <StackPanel Margin="0,0,16,0" Grid.IsSharedSizeScope="True" Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhenTrue}}">
+                <TextBlock Text="{Binding SelectedName}" Style="{StaticResource SectionHeaderStyle}" FontSize="20" Margin="0,0,0,8"
+                           TextTrimming="CharacterEllipsis" AutomationProperties.Name="Character name" />
+
+                <controls:SettingRow Header="Hotkey" Glyph="&#xE765;">
+                    <controls:HotkeyBox Hotkey="{Binding Hotkey.Hotkey}" Problem="{Binding Hotkey.Problem}"
+                                        AutomationProperties.Name="Character hotkey" />
+                </controls:SettingRow>
+
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="Colors" />
+                <controls:SettingRow Header="Label color">
+                    <controls:ColorPicker AllowDefault="True" Color="{Binding LabelColor, Mode=TwoWay}" DefaultColor="{Binding DefaultLabelColor, Mode=OneWay}" />
+                </controls:SettingRow>
+                <controls:SettingRow Header="Active border color">
+                    <controls:ColorPicker AllowDefault="True" Color="{Binding ActiveBorderColor, Mode=TwoWay}" DefaultColor="{Binding DefaultActiveBorderColor, Mode=OneWay}" />
+                </controls:SettingRow>
+                <controls:SettingRow Header="Inactive border color">
+                    <controls:ColorPicker AllowDefault="True" Color="{Binding InactiveBorderColor, Mode=TwoWay}" DefaultColor="{Binding DefaultInactiveBorderColor, Mode=OneWay}" />
+                </controls:SettingRow>
+
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="Options" />
+                <controls:SettingRow Header="Never minimize">
+                    <CheckBox IsChecked="{Binding NeverMinimize, Mode=TwoWay}" AutomationProperties.Name="Never minimize" />
+                </controls:SettingRow>
+                <controls:SettingRow Header="Disable thumbnail">
+                    <CheckBox IsChecked="{Binding Hidden, Mode=TwoWay}" AutomationProperties.Name="Disable thumbnail" />
+                </controls:SettingRow>
+
+                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="Positions" />
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,4">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="Forget" Command="{Binding ForgetThumbnailCommand}" ToolTip="Forget the saved thumbnail position and size" />
+                            <TextBlock Text="Thumbnail" FontSize="14" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Grid HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionX" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionY" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionWidth" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionChain" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionHeight" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="X" />
+                                <controls:NumberBox Value="{Binding ThumbnailX}" Minimum="-32768" Maximum="32767" AutomationProperties.Name="Thumbnail X" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="Y" />
+                                <controls:NumberBox Value="{Binding ThumbnailY}" Minimum="-32768" Maximum="32767" AutomationProperties.Name="Thumbnail Y" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="Width" />
+                                <controls:NumberBox Value="{Binding ThumbnailWidth}" Minimum="1" Maximum="32767" AutomationProperties.Name="Thumbnail width" />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="3" Style="{StaticResource IconToggleButtonStyle}" Content="&#xE71B;" IsChecked="{Binding KeepProportions}"
+                                          VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Keep proportions" AutomationProperties.Name="Keep proportions" />
+                            <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="Height" />
+                                <controls:NumberBox Value="{Binding ThumbnailHeight}" Minimum="1" Maximum="32767" AutomationProperties.Name="Thumbnail height" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,4">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="Forget" Command="{Binding ForgetWindowCommand}" ToolTip="Forget the saved window position" />
+                            <TextBlock Text="Client window" FontSize="14" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Grid HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionX" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionY" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionWidth" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionChain" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PositionHeight" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="X" />
+                                <controls:NumberBox Value="{Binding WindowX}" Minimum="-32768" Maximum="32767" AutomationProperties.Name="Window X" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="Y" />
+                                <controls:NumberBox Value="{Binding WindowY}" Minimum="-32768" Maximum="32767" AutomationProperties.Name="Window Y" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="Width" />
+                                <controls:NumberBox Value="{Binding WindowWidth}" Minimum="1" Maximum="32767" AutomationProperties.Name="Window width" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                                <TextBlock Style="{StaticResource AxisLabelStyle}" Text="Height" />
+                                <controls:NumberBox Value="{Binding WindowHeight}" Minimum="1" Maximum="32767" AutomationProperties.Name="Window height" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox Content="Maximized" IsChecked="{Binding WindowMaximized, Mode=TwoWay}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

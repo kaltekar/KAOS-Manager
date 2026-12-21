@@ -1,0 +1,52 @@
+/* Laid out like Stream Deck's own inspectors: a label column and a control column, dark */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #2d2d2d;
+  color: #d8d8d8;
+  font: 9pt "Segoe UI", sans-serif;
+}
+body { padding: 8px 12px 8px 0; }
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.row[hidden] { display: none; }
+.row label {
+  flex: 0 0 94px;
+  text-align: right;
+  padding-right: 12px;
+  color: #969696;
+}
+select, input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  box-sizing: border-box;
+  background: #3d3d3d;
+  color: #d8d8d8;
+  border: 1px solid #3d3d3d;
+  border-radius: 3px;
+  padding: 0 6px;
+  font: inherit;
+  outline: none;
+}
+select:focus, input:focus { border-color: #5a8dee; }
+.offline select, .offline input { opacity: 0.7; }
+.row.top { align-items: flex-start; padding-top: 4px; }
+.row.top label { padding-top: 6px; }
+.tiles { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, 34px); gap: 4px; }
+.tile, .swatch {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+.tile { width: 34px; height: 34px; }
+.tile svg { display: block; margin: 0; }
+.swatches { flex: 1; display: flex; gap: 6px; }
+.swatch { width: 20px; height: 20px; border-radius: 50%; }
+.tile:hover, .swatch:hover { border-color: #6a6a6a; }
+.tile.picked, .swatch.picked { border-color: #ffffff; }

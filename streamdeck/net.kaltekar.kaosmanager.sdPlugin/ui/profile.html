@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="pi.css" />
+</head>
+<body>
+  <div class="row">
+    <label for="profile">Profile</label>
+    <select id="profile"></select>
+  </div>
+  <div class="row">
+    <label for="icon">Icon</label>
+    <select id="icon">
+      <option value="logo">Logo</option>
+      <option value="symbol">Symbol</option>
+      <option value="initials">Initials</option>
+      <option value="portrait">Portrait</option>
+    </select>
+  </div>
+  <div class="row top" id="glyphRow" hidden>
+    <label>Symbol</label>
+    <div class="tiles" id="glyphs"></div>
+  </div>
+  <div class="row" id="colorRow" hidden>
+    <label>Color</label>
+    <div class="swatches" id="colors"></div>
+  </div>
+  <div class="row" id="initialsRow" hidden>
+    <label for="initials">Initials</label>
+    <input id="initials" maxlength="4" spellcheck="false" />
+  </div>
+  <div class="row" id="characterRow" hidden>
+    <label for="character">Character</label>
+    <input id="character" list="characters" spellcheck="false" />
+    <datalist id="characters"></datalist>
+  </div>
+  <script src="../code/tabler.js"></script>
+  <script src="../code/icons.js"></script>
+  <script src="pi.js"></script>
+  <script>
+    // The icon belongs to the profile (kept in the KAOS profile, through the engine), so every key for that
+    // profile and the KAOS panel show it; this key's own settings only say which profile it loads.
+    const $ = (id) => document.getElementById(id);
+
+    function currentIcon() {
+      const name = PI.settings.profile || '';
+      const key = Object.keys(PI.data.icons || {}).find((n) => n.toLowerCase() === name.toLowerCase());
+      return key ? PI.data.icons[key] : null;
+    }
+
+    let initialsTimer = null;
+
+    /** Saves the profile's icon (null for the logo) and shows it here at once. */
+    function saveIcon(icon) {
+      const name = PI.settings.profile;
+      if (!name) return;
+      const icons = { ...(PI.data.icons || {}) };
+      for (const n of Object.keys(icons)) if (n.toLowerCase() === name.toLowerCase()) delete icons[n];
+      if (icon) icons[name] = icon;
+      PI.data.icons = icons;
+      sendToPlugin({ request: 'setIcon', profile: name, icon });
+      show();
+    }
+
+    const change = (changes) => saveIcon({ ...currentIcon(), ...changes });
+    const colorOf = (icon) => (Object.hasOwn(Icons.COLORS, icon?.color) ? Icons.COLORS[icon.color] : Icons.COLORS.violet);
+
+    function drawGlyphs(icon) {
+      $('glyphs').replaceChildren(
+        ...Icons.PROFILE_GLYPHS.map((name) => {
+          const tile = document.createElement('button');
+          tile.className = 'tile' + ((icon?.symbol || 'crosshair') === name ? ' picked' : '');
+          tile.title = name;
+          tile.innerHTML = Icons.glyphSvg(name, colorOf(icon), 30);
+          tile.addEventListener('click', () => change({ symbol: name }));
+          return tile;
+        }),
+      );
+    }
+
+    function drawColors(icon) {
+      $('colors').replaceChildren(
+        ...Object.entries(Icons.COLORS).map(([name, value]) => {
+          const swatch = document.createElement('button');
+          swatch.className = 'swatch' + ((icon?.color || 'violet') === name ? ' picked' : '');
+          swatch.title = name;
+          swatch.style.background = value;
+          swatch.addEventListener('click', () => change({ color: name }));
+          return swatch;
+        }),
+      );
+    }
+
+    function show() {
+      const s = PI.settings;
+      const icon = currentIcon();
+      const kind = icon?.kind || 'logo';
+      const editable = PI.data.connected && !!s.profile;
+      document.body.classList.toggle('offline', !PI.data.connected);
+      fillSelect($('profile'), PI.data.profiles, s.profile || '');
+      $('icon').value = kind;
+      for (const id of ['icon', 'initials', 'character']) $(id).disabled = !editable;
+      $('glyphRow').hidden = kind !== 'symbol';
+      $('colorRow').hidden = kind === 'logo';
+      $('initialsRow').hidden = kind !== 'initials';
+      $('characterRow').hidden = kind !== 'portrait';
+      drawGlyphs(icon);
+      drawColors(icon);
+      $('initials').placeholder = Icons.initialsOf(s.profile);
+      if (document.activeElement !== $('initials')) $('initials').value = icon?.initials || '';
+      if (document.activeElement !== $('character')) $('character').value = icon?.character || '';
+      $('characters').replaceChildren(...PI.data.characters.map((c) => new Option(c)));
+    }
+
+    PI.onSettings = show;
+    PI.onData = show;
+    $('profile').addEventListener('change', () => saveSettings({ profile: $('profile').value }));
+    $('icon').addEventListener('change', () => {
+      const kind = $('icon').value;
+      saveIcon(kind === 'logo' ? null : { kind, color: currentIcon()?.color, symbol: kind === 'symbol' ? 'crosshair' : undefined });
+    });
+    $('initials').addEventListener('input', () => {
+      clearTimeout(initialsTimer);
+      initialsTimer = setTimeout(() => change({ initials: $('initials').value.trim().toUpperCase() || undefined }), 400);
+    });
+    $('character').addEventListener('change', () => change({ character: $('character').value.trim() || undefined }));
+  </script>
+</body>
+</html>

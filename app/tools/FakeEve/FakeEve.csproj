@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>FakeEve</AssemblyName>
+    <RootNamespace>FakeEve</RootNamespace>
+    <Description>Stand-in for an EVE Online client window, for testing thumbnail and window-switching tools.</Description>
+  </PropertyGroup>
+
+</Project>

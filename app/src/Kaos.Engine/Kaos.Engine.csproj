@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The always-running engine: thumbnails, tray, pipe server. Plain Win32 through P/Invoke, published with NativeAOT -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>KAOS-Manager</AssemblyName>
+    <RootNamespace>Kaos.Engine</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\..\Icon.ico</ApplicationIcon>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Small heap, no background GC thread: the engine allocates little and should stay light -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tray icon while hotkeys are suspended, read by Tray/IconFile.cs (a manifest resource survives NativeAOT; no resource compiler needed) -->
+    <EmbeddedResource Include="..\..\..\Icon-Suspend.ico" LogicalName="Kaos.Engine.Icon-Suspend.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kaos.Core\Kaos.Core.csproj" />
+    <InternalsVisibleTo Include="Kaos.Tests" />
+  </ItemGroup>
+
+</Project>

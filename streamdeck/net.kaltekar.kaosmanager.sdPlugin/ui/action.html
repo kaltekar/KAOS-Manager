@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="pi.css" />
+</head>
+<body>
+  <div class="row">
+    <label for="kind">Action</label>
+    <select id="kind">
+      <option value="toggleSuspend">Suspend hotkeys</option>
+      <option value="togglePausePreviews">Pause live previews</option>
+      <option value="toggleMinimizeInactive">Toggle minimize inactive</option>
+      <option value="minimizeAll">Minimize all</option>
+      <option value="activateCharacter">Character</option>
+      <option value="cycleGroup">Group</option>
+      <option value="openSettings">Open settings</option>
+    </select>
+  </div>
+  <div class="row" id="characterRow" hidden>
+    <label for="character">Character</label>
+    <input id="character" list="characters" spellcheck="false" />
+    <datalist id="characters"></datalist>
+  </div>
+  <div class="row" id="groupRow" hidden>
+    <label for="group">Group</label>
+    <select id="group"></select>
+  </div>
+  <div class="row" id="directionRow" hidden>
+    <label for="direction">Direction</label>
+    <select id="direction">
+      <option value="forward">Next</option>
+      <option value="back">Previous</option>
+    </select>
+  </div>
+  <script src="pi.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const show = () => {
+      const s = PI.settings;
+      const kind = s.kind || 'toggleSuspend';
+      document.body.classList.toggle('offline', !PI.data.connected);
+      $('kind').value = kind;
+      $('characterRow').hidden = kind !== 'activateCharacter';
+      $('groupRow').hidden = $('directionRow').hidden = kind !== 'cycleGroup';
+      // Typing goes on while the lists refresh, so the box is only set when it isn't being edited
+      if (document.activeElement !== $('character')) $('character').value = s.character || '';
+      $('characters').replaceChildren(...PI.data.characters.map((c) => new Option(c)));
+      fillSelect($('group'), PI.data.groups, s.group || '');
+      $('direction').value = s.direction === 'back' ? 'back' : 'forward';
+    };
+    PI.onSettings = show;
+    PI.onData = show;
+    $('kind').addEventListener('change', () => saveSettings({ kind: $('kind').value }));
+    $('character').addEventListener('change', () => saveSettings({ character: $('character').value.trim() }));
+    $('group').addEventListener('change', () => saveSettings({ group: $('group').value }));
+    $('direction').addEventListener('change', () => saveSettings({ direction: $('direction').value }));
+  </script>
+</body>
+</html>

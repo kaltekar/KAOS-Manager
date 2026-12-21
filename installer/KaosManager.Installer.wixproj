@@ -1,0 +1,33 @@
+<!--
+  Builds KAOS Manager's MSI from the published exes and the packed Stream Deck plugin. tools\build.ps1 makes those
+  and then builds this. WiX 5 (MS-RL licence), from NuGet. Not in app\Kaos.sln: it needs the release build, which
+  the solution build does not make.
+-->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <PropertyGroup>
+    <OutputName>KAOS-Manager</OutputName>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <!-- The folder with KAOS-Manager.exe and KAOS-Manager-Settings.exe, and the .streamDeckPlugin file -->
+    <AppDir Condition="'$(AppDir)' == ''">$(MSBuildThisFileDirectory)..\dist\app</AppDir>
+    <PluginPath Condition="'$(PluginPath)' == ''">$(MSBuildThisFileDirectory)..\dist\KAOS-Manager.streamDeckPlugin</PluginPath>
+    <!-- tools\build.ps1 passes the version (2.0.0); without it, the engine exe's four-part file version is used -->
+    <ProductVersion Condition="'$(ProductVersion)' == ''">!(bind.FileVersion.EngineExe)</ProductVersion>
+    <DefineConstants>AppDir=$(AppDir);PluginPath=$(PluginPath);ProductVersion=$(ProductVersion);Root=$(MSBuildThisFileDirectory)..</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!--
+      ICE61: the same version replaces itself (AllowSameVersionUpgrades), wanted so a rebuild installs. ICE91: files in
+      a per-user folder aren't copied for other users of a per-machine install; this package is only ever per-user.
+    -->
+    <SuppressIces>ICE61;ICE91</SuppressIces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WixQuietExec, which stops the running engine -->
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+    <!-- The standard progress, error and files-in-use dialogs, under this package's own first and last pages -->
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+</Project>

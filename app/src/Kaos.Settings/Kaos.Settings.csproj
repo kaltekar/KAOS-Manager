@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The settings window: WPF with the Fluent dark theme, a client of the engine's pipe. Runs only while the window is open -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>KAOS-Manager-Settings</AssemblyName>
+    <RootNamespace>Kaos.Settings</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\..\Icon.ico</ApplicationIcon>
+    <!-- ThemeMode (the Fluent theme) is marked experimental in WPF -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    Published self-contained as one exe for win-x64, with nothing to install:
+      dotnet publish src/Kaos.Settings -p:PublishProfile=win-x64
+    Not trimmed: WPF doesn't support trimming. These are set only by the publish profile, because the tests
+    reference this project and a framework-dependent test host can't reference a self-contained exe.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\..\Icon.ico" Link="Icon.ico" />
+    <!-- The logo at 256 px (made with the icons by assets/make_icons.py): an Image of an .ico shows its first, 16 px frame -->
+    <Resource Include="..\..\..\assets\logo-256.png" Link="logo-256.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kaos.Core\Kaos.Core.csproj" />
+    <InternalsVisibleTo Include="Kaos.Tests" />
+  </ItemGroup>
+
+</Project>
