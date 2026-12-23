@@ -76,12 +76,6 @@ internal struct MSLLHOOKSTRUCT
 }
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct LASTINPUTINFO
-{
-    public uint CbSize, DwTime;
-}
-
-[StructLayout(LayoutKind.Sequential)]
 internal struct DWM_THUMBNAIL_PROPERTIES
 {
     public uint DwFlags;
@@ -443,10 +437,6 @@ internal static unsafe partial class Win32
 
     [LibraryImport("user32.dll")]
     public static partial nint CallNextHookEx(nint hook, int code, nint wParam, nint lParam);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool GetLastInputInfo(ref LASTINPUTINFO info);
 
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

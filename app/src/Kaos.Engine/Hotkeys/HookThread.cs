@@ -14,23 +14,20 @@ namespace Kaos.Engine.Hotkeys;
 /// a low-level hook before it removes it.
 /// </summary>
 /// <remarks>
-/// A watchdog on this thread checks every few seconds that the hooks still see input: when
-/// <c>GetLastInputInfo</c> reports input the hooks never saw, Windows has removed them (it does that
-/// silently to slow hooks), and they are installed again.
+/// The hooks are installed once and never again while the engine runs. Windows calls the newest hook first,
+/// so installing them again would put them ahead of programs that share the keyboard and mouse between
+/// computers (Multiplicity). Those hold input back while it goes to the other computer, which from here looks
+/// the same as Windows having removed the hooks; ahead of them, hotkeys meant for the other computer run here.
 /// </remarks>
 internal sealed unsafe class HookThread : IDisposable
 {
     // Thread messages from the main thread
     private const uint WM_HOOK_RECORD = WM_APP + 1, WM_HOOK_CANCEL_RECORD = WM_APP + 2, WM_HOOK_FORGET_KEYS = WM_APP + 3;
 
-    private const uint WatchdogMs = 5000;
-    // Input this much newer than anything the hooks saw means they are gone
-    private const int MissedInputMs = 1000;
+    private const uint ResyncMs = 5000;
     // Key state is only compared with Windows' after this long without input, so a key that was just
     // pressed can't be caught half-way
     private const int ResyncQuietMs = 2000;
-    // Reinstalls are logged at most this often (the secure desktop, where the hooks see nothing, would fill the log)
-    private const int ReinstallLogMs = 10 * 60 * 1000;
     // Far more notches than one wheel event ever brings; keeps a bogus delta from flooding the main window
     private const int MaxFiresPerEvent = 10;
 
@@ -45,13 +42,11 @@ internal sealed unsafe class HookThread : IDisposable
     private Thread? _thread;
     private uint _threadId;
     private nint _keyboardHook, _mouseHook;
-    private nuint _watchdogTimer;
+    private nuint _resyncTimer;
     private volatile bool _installed;
 
     // Tick count of the last event either hook saw
     private int _lastSeen;
-    private int _lastReinstallLog = int.MinValue;
-    private int _reinstallsNotLogged;
 
     // The recording in progress on this thread, and the finished one waiting for the main thread
     private int _recordId;
@@ -150,7 +145,7 @@ internal sealed unsafe class HookThread : IDisposable
             // Makes the thread's message queue, so thread messages posted from now on aren't lost
             PeekMessageW(out _, 0, WM_USER, WM_USER, PM_NOREMOVE);
             Install();
-            _watchdogTimer = SetTimer(0, 0, WatchdogMs, 0);
+            _resyncTimer = SetTimer(0, 0, ResyncMs, 0);
         }
         catch (Exception e)
         {
@@ -185,8 +180,8 @@ internal sealed unsafe class HookThread : IDisposable
         }
         finally
         {
-            if (_watchdogTimer != 0)
-                KillTimer(0, _watchdogTimer);
+            if (_resyncTimer != 0)
+                KillTimer(0, _resyncTimer);
             Uninstall();
             Interlocked.CompareExchange(ref _current, null, this);
         }
@@ -198,8 +193,8 @@ internal sealed unsafe class HookThread : IDisposable
         {
             switch (msg.Message)
             {
-                case WM_TIMER when (nuint)msg.WParam == _watchdogTimer:
-                    Watchdog();
+                case WM_TIMER when (nuint)msg.WParam == _resyncTimer:
+                    ResyncKeys();
                     return true;
                 case WM_HOOK_RECORD:
                     _recordId = (int)msg.WParam;
@@ -247,29 +242,9 @@ internal sealed unsafe class HookThread : IDisposable
         _keyboardHook = _mouseHook = 0;
     }
 
-    private void Watchdog()
+    /// <summary>Corrects keys whose release the hooks never saw, once input has been quiet for a moment.</summary>
+    private void ResyncKeys()
     {
-        var info = new LASTINPUTINFO { CbSize = (uint)sizeof(LASTINPUTINFO) };
-        if (GetLastInputInfo(ref info) && (int)(info.DwTime - (uint)_lastSeen) > MissedInputMs)
-        {
-            Uninstall();
-            Install();
-            // That input is accounted for: the same gap mustn't reinstall again
-            _lastSeen = (int)info.DwTime;
-            var now = Environment.TickCount;
-            if (now - _lastReinstallLog >= ReinstallLogMs || _lastReinstallLog == int.MinValue)
-            {
-                var more = _reinstallsNotLogged > 0 ? $" ({_reinstallsNotLogged} more time(s) since the last message)" : "";
-                Log.Warn($"Windows saw input the hotkey hooks did not; hooks installed again{more}. {(_installed ? "" : "Installing them failed.")}");
-                _lastReinstallLog = now;
-                _reinstallsNotLogged = 0;
-            }
-            else
-            {
-                _reinstallsNotLogged++;
-            }
-        }
-
         if (Environment.TickCount - _lastSeen >= ResyncQuietMs)
         {
             var released = _matcher.Resync(IsDownNow);
