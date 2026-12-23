@@ -46,6 +46,12 @@
       </Component>
       <Component Id="Settings" Guid="70560C41-8101-42AD-9691-CA6D15356AF6">
         <File Id="SettingsExe" Source="$(var.AppDir)\KAOS-Manager-Settings.exe" />
+        <!-- WPF's native DLLs, next to the exe rather than unpacked to %TEMP%; tools\build.ps1 checks this list -->
+        <File Source="$(var.AppDir)\D3DCompiler_47_cor3.dll" />
+        <File Source="$(var.AppDir)\PenImc_cor3.dll" />
+        <File Source="$(var.AppDir)\PresentationNative_cor3.dll" />
+        <File Source="$(var.AppDir)\vcruntime140_cor3.dll" />
+        <File Source="$(var.AppDir)\wpfgfx_cor3.dll" />
         <RegistryValue Root="HKCU" Key="Software\KAOS Manager\Installer" Name="Settings" Value="1" Type="integer" KeyPath="yes" />
       </Component>
       <Component Id="Plugin" Guid="1DB8D998-5529-469E-AB72-2732412A0408">

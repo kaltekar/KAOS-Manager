@@ -40,7 +40,7 @@ Clone the repository and run every command here from its root.
 
 `build.cmd` runs `tools\build.ps1`. It runs the tests, publishes the engine and the settings app, packs the Stream Deck plugin and builds the installer, all into `dist\` (ignored by git, and replaced on each build):
 
-* `dist\app\KAOS-Manager.exe` and `dist\app\KAOS-Manager-Settings.exe`
+* `dist\app\KAOS-Manager.exe` and `dist\app\KAOS-Manager-Settings.exe`, with WPF's five native `*_cor3.dll` files next to the settings exe (not bundled in it: bundled, they'd be unpacked to `%TEMP%` on each start)
 * `dist\KAOS-Manager-StreamDeck-<version>.streamDeckPlugin`
 * `dist\KAOS-Manager-<version>.msi`
 
@@ -88,6 +88,20 @@ The engine takes these options for testing:
 ## Installer
 
 `installer\KaosManager.Installer.wixproj` and `installer\Package.wxs` (its header comment describes what the installer does) build the MSI from the published programs and the plugin. `tools\build.ps1` runs it; it is not part of `app\Kaos.sln`. Keep the `UpgradeCode` in `Package.wxs` as it is: it is how Windows knows a new MSI replaces the old one.
+
+## Antivirus scans
+
+The 2.0.0 MSI, engine and settings app were scanned on VirusTotal on 2026-12-20: 0 detections (0/61, 0/69, 0/69). The sandboxes' behavior notes are expected for this app:
+
+| Note | Cause |
+| --- | --- |
+| Input capture, "keylogging", mouse events, procedure hooking (engine) | The low-level keyboard and mouse hooks for hotkeys (`Kaos.Engine\Hotkeys\HookThread.cs`) |
+| `obfuscated`, software packing | NativeAOT (engine) and the compressed single-file exe (settings app) |
+| Credential access (engine) | The user's SID read for the instance mutex, and the profile files read |
+| Drops DLLs to `%TEMP%\.net`, "executable creation", data destruction (settings app, 2.0.0) | WPF's native DLLs unpacked from the single-file exe and cleaned up after; after 2.0.0 they ship next to the exe |
+| Debugger and sandbox checks, WMI, USB bus, sign-in URLs in memory, one DNS lookup | Windows Installer, the .NET runtime and Windows itself |
+
+The MSI isn't code-signed, so SmartScreen warns until the download has reputation. Scan each release's MSI and both exes again before publishing.
 
 ## Releasing
 

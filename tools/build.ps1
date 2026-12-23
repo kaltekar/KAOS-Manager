@@ -1,5 +1,5 @@
 # Builds everything a release ships, into dist\ (ignored by git):
-#   dist\app\KAOS-Manager.exe, dist\app\KAOS-Manager-Settings.exe     the published programs
+#   dist\app\KAOS-Manager.exe, dist\app\KAOS-Manager-Settings.exe     the published programs (and WPF's *_cor3.dll)
 #   dist\KAOS-Manager-StreamDeck-<version>.streamDeckPlugin            the Stream Deck plugin
 #   dist\KAOS-Manager-<version>.msi                                    the installer (both programs and the plugin)
 #
@@ -41,7 +41,11 @@ Write-Host "`nPublishing the engine and the settings app..."
 $App = Join-Path $Dist 'app'
 Invoke-Dotnet publish (Join-Path $Root 'app\src\Kaos.Engine') -c Release -r win-x64 -o $App --nologo -v q
 Invoke-Dotnet publish (Join-Path $Root 'app\src\Kaos.Settings') -p:PublishProfile=win-x64 -o $App --nologo -v q
-Get-ChildItem $App -Exclude 'KAOS-Manager.exe', 'KAOS-Manager-Settings.exe' | Remove-Item -Recurse -Force
+# WPF's native DLLs ship next to the settings exe (see its publish profile); installer\Package.wxs lists them
+$NativeDlls = 'D3DCompiler_47_cor3.dll', 'PenImc_cor3.dll', 'PresentationNative_cor3.dll', 'vcruntime140_cor3.dll', 'wpfgfx_cor3.dll'
+$found = @(Get-ChildItem $App -Filter '*.dll' | ForEach-Object Name | Sort-Object)
+if (Compare-Object $found ($NativeDlls | Sort-Object)) { Fail "The settings app's native DLLs changed: $($found -join ', '). Update `$NativeDlls here and the Settings component in installer\Package.wxs." }
+Get-ChildItem $App -Exclude (@('KAOS-Manager.exe', 'KAOS-Manager-Settings.exe') + $NativeDlls) | Remove-Item -Recurse -Force
 foreach ($exe in 'KAOS-Manager.exe', 'KAOS-Manager-Settings.exe') {
     $v = (Get-Item (Join-Path $App $exe)).VersionInfo.FileVersion
     if ($v -ne "$Numeric.0") { Fail "$exe has version $v, expected $Numeric.0." }

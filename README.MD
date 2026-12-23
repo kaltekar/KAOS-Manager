@@ -48,7 +48,8 @@ Only CCP decides whether a third-party tool is allowed under the EVE Online EULA
 
 1. Download `KAOS-Manager-<version>.msi` from the [Releases](https://github.com/kaltekar/KAOS-Manager/releases) page and run it. To build it yourself or run from source, see [BUILDING.md](BUILDING.md).
 2. It installs to `%LOCALAPPDATA%\Programs\KAOS Manager`, adds a Start menu shortcut and an entry in Settings > Apps > Installed apps (with an Uninstall button). Run a newer MSI to update: it closes a running KAOS Manager first and keeps your settings. Uninstalling keeps your settings and logs. For a silent install or removal: `msiexec /i KAOS-Manager-<version>.msi /qn` and `msiexec /x KAOS-Manager-<version>.msi /qn`.
-3. Choose "Open settings" in the tray menu (or double-click the tray icon). Add your characters on the Characters page and adjust the other pages as you like. Changes are kept in the window until you press Save (Ctrl+S) or Cancel.
+3. The MSI isn't code-signed, so Windows SmartScreen may warn when you run it: choose More info, then Run anyway. Version 2.0.0's MSI and both programs were scanned on VirusTotal with 0 detections; [BUILDING.md](BUILDING.md#antivirus-scans) explains the sandbox notes.
+4. Choose "Open settings" in the tray menu (or double-click the tray icon). Add your characters on the Characters page and adjust the other pages as you like. Changes are kept in the window until you press Save (Ctrl+S) or Cancel.
 
 <p align="center"><img src="assets/screenshots/settings.png" width="720" alt="The KAOS Manager settings window on the Thumbnails page"></p>
 

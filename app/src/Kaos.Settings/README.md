@@ -98,12 +98,12 @@ Add `xmlns:controls="clr-namespace:Kaos.Settings.Controls"` for the controls bel
 
 ## Building and publishing
 
-`dotnet build app/Kaos.sln` builds it with everything else. To publish the self-contained single exe (about 70 MB):
+`dotnet build app/Kaos.sln` builds it with everything else. To publish it self-contained (one exe of about 60 MB, plus WPF's native DLLs):
 
 ```
 dotnet publish app/src/Kaos.Settings -p:PublishProfile=win-x64
 ```
 
-The output goes to `bin/publish/win-x64/`; put `KAOS-Manager-Settings.exe` next to `KAOS-Manager.exe`. To try it on test files without the real settings: `KAOS-Manager-Settings.exe --settings-root <folder>` (it then talks to a test engine started with the same folder). Each settings folder has its own single-instance names, so windows on different test folders can be open at once next to the normal one.
+The output goes to `bin/publish/win-x64/`; put `KAOS-Manager-Settings.exe` and WPF's five `*_cor3.dll` files next to `KAOS-Manager.exe`. To try it on test files without the real settings: `KAOS-Manager-Settings.exe --settings-root <folder>` (it then talks to a test engine started with the same folder). Each settings folder has its own single-instance names, so windows on different test folders can be open at once next to the normal one.
 
 The shell's navigation items, the active profile's name and the Save and Cancel buttons have UI Automation names, so the window can be checked with UI Automation (Inspect, or `System.Windows.Automation` from PowerShell).
