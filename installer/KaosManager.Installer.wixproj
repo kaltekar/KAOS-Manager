@@ -12,15 +12,19 @@
     <!-- The folder with KAOS-Manager.exe and KAOS-Manager-Settings.exe, and the .streamDeckPlugin file -->
     <AppDir Condition="'$(AppDir)' == ''">$(MSBuildThisFileDirectory)..\dist\app</AppDir>
     <PluginPath Condition="'$(PluginPath)' == ''">$(MSBuildThisFileDirectory)..\dist\KAOS-Manager.streamDeckPlugin</PluginPath>
+    <!-- The same plugin unpacked: the folder with its manifest.json -->
+    <PluginDir Condition="'$(PluginDir)' == ''">$(MSBuildThisFileDirectory)obj\plugin\net.kaltekar.kaosmanager.sdPlugin</PluginDir>
     <!-- tools\build.ps1 passes the version (2.0.0); without it, the engine exe's four-part file version is used -->
     <ProductVersion Condition="'$(ProductVersion)' == ''">!(bind.FileVersion.EngineExe)</ProductVersion>
-    <DefineConstants>AppDir=$(AppDir);PluginPath=$(PluginPath);ProductVersion=$(ProductVersion);Root=$(MSBuildThisFileDirectory)..</DefineConstants>
+    <DefineConstants>AppDir=$(AppDir);PluginPath=$(PluginPath);PluginDir=$(PluginDir);ProductVersion=$(ProductVersion);Root=$(MSBuildThisFileDirectory)..</DefineConstants>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!--
       ICE61: the same version replaces itself (AllowSameVersionUpgrades), wanted so a rebuild installs. ICE91: files in
       a per-user folder aren't copied for other users of a per-machine install; this package is only ever per-user.
+      ICE38, ICE64: the Stream Deck plugin's files in the profile are their own key paths, and their folders have no
+      RemoveFolder; both matter only to roaming or shared installs. ICE40: REINSTALLMODE is set on purpose.
     -->
-    <SuppressIces>ICE61;ICE91</SuppressIces>
+    <SuppressIces>ICE38;ICE40;ICE61;ICE64;ICE91</SuppressIces>
   </PropertyGroup>
 
   <ItemGroup>

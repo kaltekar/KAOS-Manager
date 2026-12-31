@@ -78,9 +78,13 @@ try {
         } finally { $out.Dispose() }
     }
 } finally { $zip.Dispose() }
+# Unpacked again for the installer, which installs exactly the files that were packed
+$PluginUnpacked = Join-Path $Root 'installer\obj\plugin'
+if (Test-Path $PluginUnpacked) { Remove-Item $PluginUnpacked -Recurse -Force }
+[IO.Compression.ZipFile]::ExtractToDirectory($Plugin, $PluginUnpacked)
 
 Write-Host "`nBuilding the installer..."
-Invoke-Dotnet build (Join-Path $Root 'installer\KaosManager.Installer.wixproj') -c Release --nologo -v q "-p:AppDir=$App" "-p:PluginPath=$Plugin" "-p:ProductVersion=$Numeric"
+Invoke-Dotnet build (Join-Path $Root 'installer\KaosManager.Installer.wixproj') -c Release --nologo -v q "-p:AppDir=$App" "-p:PluginPath=$Plugin" "-p:PluginDir=$(Join-Path $PluginUnpacked $PluginName)" "-p:ProductVersion=$Numeric"
 $Msi = Join-Path $Dist "KAOS-Manager-$Version.msi"
 Copy-Item (Join-Path $Root 'installer\bin\Release\KAOS-Manager.msi') $Msi
 

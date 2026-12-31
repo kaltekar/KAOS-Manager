@@ -1,13 +1,18 @@
 <!--
   KAOS Manager's MSI: installs for the current Windows account only, in %LOCALAPPDATA%\Programs\KAOS Manager, so it
-  needs no administrator rights. Start menu shortcut; the Stream Deck plugin file goes along, and the last page offers
-  to open it (Stream Deck then asks to install it) when Stream Deck is installed.
+  needs no administrator rights. Start menu shortcut.
+
+  When this account uses Stream Deck, its plugin is installed too, straight into Stream Deck's plugin folder, unless the
+  first page's box is unticked or the command line says INSTALLPLUGIN=0. Stream Deck loads plugins only when it starts:
+  the last page offers to restart it; a silent install leaves that to the user. The packed plugin file also goes in the
+  app's folder, for installing it later. Uninstalling removes the plugin.
 
   Before files are replaced or removed, the installed engine is asked to quit with its own quit option: it ignores
   close messages, so Windows Installer can't close it. Settings and logs (%APPDATA% and %LOCALAPPDATA%\KAOS Manager)
   are never touched, also not on uninstall.
 
   Silent install:                                  msiexec /i KAOS-Manager-<version>.msi /qn
+  Silent install without the Stream Deck plugin:   msiexec /i KAOS-Manager-<version>.msi /qn INSTALLPLUGIN=0
   Silent uninstall:                                msiexec /x KAOS-Manager-<version>.msi /qn
 
   The version is Version in app\Directory.Build.props, without any -suffix. A newer MSI replaces an older one; the
@@ -32,6 +37,17 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="AppDataFolder">
+      <Directory Id="DeckElgatoFolder" Name="Elgato">
+        <Directory Id="DeckFolder" Name="StreamDeck">
+          <Directory Id="DeckPluginsFolder" Name="Plugins">
+            <Directory Id="PLUGINFOLDER" Name="net.kaltekar.kaosmanager.sdPlugin">
+              <Directory Id="PluginLogsFolder" Name="logs" />
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
 
     <!-- Per-user components: each has an HKCU value as its key path, as Windows Installer wants for files in a profile -->
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
@@ -65,9 +81,29 @@
       </Component>
     </ComponentGroup>
 
+    <!-- The unpacked plugin, a component per file. (The Plugin component above is the packed file.) -->
+    <ComponentGroup Id="DeckPluginFiles" Directory="PLUGINFOLDER">
+      <Files Include="$(var.PluginDir)\**" />
+      <!-- The log the plugin writes, which would keep its folder behind -->
+      <Component Id="DeckPluginLogs" Guid="38FD3662-3790-46F1-BB6F-E8282EEEEFB9">
+        <RegistryValue Root="HKCU" Key="Software\KAOS Manager\Installer" Name="DeckPlugin" Value="1" Type="integer" KeyPath="yes" />
+        <RemoveFile Id="RemovePluginLogs" Directory="PluginLogsFolder" Name="*.*" On="uninstall" />
+        <RemoveFolder Id="RemovePluginLogsFolder" Directory="PluginLogsFolder" On="uninstall" />
+        <RemoveFolder Id="RemovePluginFolder" Directory="PLUGINFOLDER" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
     <Feature Id="Main">
       <ComponentGroupRef Id="AppFiles" />
     </Feature>
+    <!-- NOT Installed: a level of 0 during an uninstall would leave the plugin's files behind -->
+    <Feature Id="DeckPlugin">
+      <Level Value="0" Condition="NOT Installed AND NOT (INSTALLPLUGIN = 1 AND STREAMDECK)" />
+      <ComponentGroupRef Id="DeckPluginFiles" />
+    </Feature>
+    <!-- "a": replace every file. By default Windows Installer keeps an existing file it thinks was edited, which could
+         mix a plugin that Stream Deck installed with this one. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
 
     <!-- Stop the installed engine before its files are checked for being in use (an upgrade or uninstall) -->
     <SetProperty Id="WixQuietExecCmdLine" Before="StopEngine" Sequence="execute"
@@ -81,18 +117,26 @@
     <!-- Set by the first page's Remove button, so the last page says it's removed -->
     <Property Id="KAOSREMOVE" Secure="yes" />
 
+    <!-- The Stream Deck plugin: 1 installs it, anything else doesn't. PLUGINBOX is the first page's box; the page's button
+         copies it to INSTALLPLUGIN. (An unticked box clears its property, and the install would then use the default.) -->
+    <Property Id="INSTALLPLUGIN" Value="1" Secure="yes" />
+    <SetProperty Id="PLUGINBOX" Value="1" Before="KaosStartDlg" Sequence="ui" Condition="INSTALLPLUGIN = 1" />
+    <Property Id="STREAMDECK" Secure="yes">
+      <DirectorySearch Id="StreamDeckFolder" Path="[AppDataFolder]Elgato\StreamDeck" Depth="0" />
+    </Property>
+    <Property Id="STREAMDECKDIR">
+      <RegistrySearch Id="StreamDeckProgram" Root="HKLM" Key="SOFTWARE\Elgato\StreamDeck\Setup" Name="InstallLocation" Type="raw" Bitness="always64" />
+    </Property>
+
     <!-- The last page's choices. They run from the installer window, as the user: a program started by the
          installer service (a custom action in the execute sequence) gets the service's environment. -->
     <Property Id="LAUNCHAPP" Value="1" />
-    <Property Id="INSTALLPLUGIN" Value="1" />
-    <Property Id="STREAMDECK">
-      <DirectorySearch Id="StreamDeckFolder" Path="[AppDataFolder]Elgato\StreamDeck" Depth="0" />
-    </Property>
+    <Property Id="RESTARTDECK" Value="1" />
     <!-- Plain program starts from the installer window's own process. (WixShellExec starts them from a custom action
-         host, which takes what it started down with it when it ends.) The plugin file is opened through Explorer, so
-         Stream Deck, its file type's program, asks to install it. -->
+         host, which takes what it started down with it when it ends.) Stream Deck only hides when asked to close, so it's
+         ended; the ping is a short wait for its plugins to end too. Explorer starts it again, outside that host. -->
     <CustomAction Id="StartEngine" FileRef="EngineExe" ExeCommand="" Return="asyncNoWait" />
-    <CustomAction Id="OpenPlugin" Directory="INSTALLFOLDER" ExeCommand="&quot;[WindowsFolder]explorer.exe&quot; &quot;[#PluginFile]&quot;" Return="asyncNoWait" />
+    <CustomAction Id="RestartStreamDeck" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec" Execute="immediate" Return="ignore" />
 
     <WixVariable Id="WixUIBannerBmp" Value="$(var.Root)\installer\banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="$(var.Root)\installer\dialog.bmp" />
@@ -124,13 +168,19 @@
         <Control Id="Version" Type="Text" X="135" Y="62" Width="220" Height="15" Transparent="yes" NoPrefix="yes" Text="Version [ProductVersion], for this Windows account." />
         <Control Id="Note" Type="Text" X="135" Y="84" Width="220" Height="60" Transparent="yes" NoPrefix="yes"
                  Text="A running KAOS Manager is closed first. Your profiles and settings are kept." ShowCondition="Installed OR WIX_UPGRADE_DETECTED" HideCondition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+        <Control Id="PluginBox" Type="CheckBox" X="135" Y="172" Width="220" Height="17" Property="PLUGINBOX" CheckBoxValue="1"
+                 Text="Install the Stream Deck plugin" HideCondition="NOT STREAMDECK OR Installed" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
                  Text="Install" ShowCondition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" HideCondition="Installed OR WIX_UPGRADE_DETECTED">
+          <Publish Property="INSTALLPLUGIN" Value="1" Condition="PLUGINBOX" />
+          <Publish Property="INSTALLPLUGIN" Value="0" Condition="NOT PLUGINBOX" />
           <Publish Event="EndDialog" Value="Return" />
         </Control>
         <Control Id="Update" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes"
                  Text="Update" ShowCondition="NOT Installed AND WIX_UPGRADE_DETECTED" HideCondition="Installed OR NOT WIX_UPGRADE_DETECTED">
+          <Publish Property="INSTALLPLUGIN" Value="1" Condition="PLUGINBOX" />
+          <Publish Property="INSTALLPLUGIN" Value="0" Condition="NOT PLUGINBOX" />
           <Publish Event="EndDialog" Value="Return" />
         </Control>
         <Control Id="Remove" Type="PushButton" X="236" Y="243" Width="56" Height="17"
@@ -144,7 +194,7 @@
         </Control>
       </Dialog>
 
-      <!-- Last page: start the app and open the Stream Deck plugin, as ticked -->
+      <!-- Last page: start the app and restart Stream Deck (to load the plugin), as ticked -->
       <Dialog Id="KaosEndDlg" Width="370" Height="270" Title="[ProductName]">
         <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
         <Control Id="InstalledTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes"
@@ -155,12 +205,14 @@
                  Text="Your profiles and settings are still in %APPDATA%\KAOS Manager." ShowCondition="KAOSREMOVE" HideCondition="NOT KAOSREMOVE" />
         <Control Id="LaunchBox" Type="CheckBox" X="135" Y="150" Width="220" Height="17" Property="LAUNCHAPP" CheckBoxValue="1"
                  Text="Start KAOS Manager" HideCondition="KAOSREMOVE" />
-        <Control Id="PluginBox" Type="CheckBox" X="135" Y="172" Width="220" Height="17" Property="INSTALLPLUGIN" CheckBoxValue="1"
-                 Text="Install the Stream Deck plugin" HideCondition="NOT STREAMDECK OR KAOSREMOVE" />
+        <Control Id="RestartDeckBox" Type="CheckBox" X="135" Y="172" Width="220" Height="17" Property="RESTARTDECK" CheckBoxValue="1"
+                 Text="Restart Stream Deck to load the plugin" HideCondition="NOT (INSTALLPLUGIN = 1 AND STREAMDECK AND STREAMDECKDIR) OR KAOSREMOVE" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="Finish">
           <Publish Event="DoAction" Value="StartEngine" Condition="LAUNCHAPP = 1 AND NOT KAOSREMOVE" />
-          <Publish Event="DoAction" Value="OpenPlugin" Condition="INSTALLPLUGIN = 1 AND STREAMDECK AND NOT KAOSREMOVE" />
+          <Publish Property="WixQuietExecCmdLine" Value="&quot;[System64Folder]cmd.exe&quot; /c taskkill /f /im StreamDeck.exe &amp; ping -n 3 127.0.0.1 &amp; &quot;[WindowsFolder]explorer.exe&quot; &quot;[STREAMDECKDIR]StreamDeck.exe&quot;"
+                   Condition="RESTARTDECK = 1 AND INSTALLPLUGIN = 1 AND STREAMDECK AND STREAMDECKDIR AND NOT KAOSREMOVE" />
+          <Publish Event="DoAction" Value="RestartStreamDeck" Condition="RESTARTDECK = 1 AND INSTALLPLUGIN = 1 AND STREAMDECK AND STREAMDECKDIR AND NOT KAOSREMOVE" />
           <Publish Event="EndDialog" Value="Return" />
         </Control>
       </Dialog>

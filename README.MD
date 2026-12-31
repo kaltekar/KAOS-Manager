@@ -47,7 +47,7 @@ Only CCP decides whether a third-party tool is allowed under the EVE Online EULA
 ## How to use
 
 1. Download `KAOS-Manager-<version>.msi` from the [Releases](https://github.com/kaltekar/KAOS-Manager/releases) page and run it. To build it yourself or run from source, see [BUILDING.md](BUILDING.md).
-2. It installs to `%LOCALAPPDATA%\Programs\KAOS Manager`, adds a Start menu shortcut and an entry in Settings > Apps > Installed apps (with an Uninstall button). Run a newer MSI to update: it closes a running KAOS Manager first and keeps your settings. Uninstalling keeps your settings and logs. For a silent install or removal: `msiexec /i KAOS-Manager-<version>.msi /qn` and `msiexec /x KAOS-Manager-<version>.msi /qn`.
+2. It installs to `%LOCALAPPDATA%\Programs\KAOS Manager`, adds a Start menu shortcut and an entry in Settings > Apps > Installed apps (with an Uninstall button). Run a newer MSI to update: it closes a running KAOS Manager first and keeps your settings. Uninstalling keeps your settings and logs. For a silent install or removal: `msiexec /i KAOS-Manager-<version>.msi /qn` and `msiexec /x KAOS-Manager-<version>.msi /qn`. Add `INSTALLPLUGIN=0` to the install command, also when updating, to leave out the [Stream Deck plugin](#stream-deck).
 3. The MSI isn't code-signed, so Windows SmartScreen may warn when you run it: choose More info, then Run anyway. Version 2.0.0's MSI and both programs were scanned on VirusTotal with 0 detections; [BUILDING.md](BUILDING.md#antivirus-scans) explains the sandbox notes.
 4. Choose "Open settings" in the tray menu (or double-click the tray icon). Add your characters on the Characters page and adjust the other pages as you like. Changes are kept in the window until you press Save (Ctrl+S) or Cancel.
 
@@ -74,7 +74,7 @@ The [tray menu](docs/USER-GUIDE.md#tray-menu)'s "Save client positions" and "Sav
 
 ## Stream Deck
 
-The Stream Deck plugin switches profiles and runs KAOS Manager actions (suspend hotkeys, pause live previews, minimize, a character, a group, open settings). It is installed when you tick "Install the Stream Deck plugin". The file `KAOS-Manager-StreamDeck-<version>.streamDeckPlugin` from the Releases page installs it on its own. It needs Stream Deck 7 or later. See [streamdeck/README.md](streamdeck/README.md).
+The Stream Deck plugin switches profiles and runs KAOS Manager actions (suspend hotkeys, pause live previews, minimize, a character, a group, open settings). The installer installs it by default when it finds Stream Deck; untick "Install the Stream Deck plugin" to leave it out. Stream Deck loads it after a restart, which the last page offers; after a silent install, restart Stream Deck yourself. Uninstalling KAOS Manager removes the plugin. The file `KAOS-Manager-StreamDeck-<version>.streamDeckPlugin` from the Releases page installs it on its own. It needs Stream Deck 7 or later. See [streamdeck/README.md](streamdeck/README.md).
 
 Only the Stream Deck plugin contacts CCP, for portraits on keys set to show one: it sends the character's name to CCP's ESI to look up its ID, then downloads the portrait from CCP's image server. Nothing else is sent anywhere.
 

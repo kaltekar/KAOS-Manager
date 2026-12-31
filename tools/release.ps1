@@ -91,7 +91,7 @@ $Text = @(
     '## Download'
     ''
     "- ``$MsiName``: the installer. It installs for your Windows account only (no administrator rights), and updates an installed KAOS Manager in place, keeping your profiles."
-    "- ``$PluginName``: the Stream Deck plugin. The installer also includes it and offers to install it; open this file only to install it on its own."
+    "- ``$PluginName``: the Stream Deck plugin. The installer already installs it when you use Stream Deck; open this file only to install it on its own."
     ''
     '| File | SHA-256 |'
     '| --- | --- |'
