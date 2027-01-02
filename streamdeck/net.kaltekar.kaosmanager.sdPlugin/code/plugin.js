@@ -9,6 +9,7 @@ const { StreamDeck } = require('./streamdeck');
 const { ACTIONS, actionMessage, wrap } = require('./keys');
 const Icons = require('./icons');
 const { Portraits } = require('./portraits');
+const { assistantContext, assistantMethod } = require('./assistant');
 
 const PREFIX = 'net.kaltekar.kaosmanager.';
 const PROFILE = PREFIX + 'profile';
@@ -343,6 +344,10 @@ deck.on('sendToPlugin', (m) => {
   // A Switch profile key's settings changed its profile's icon (null puts back the logo)
   else if (p.request === 'setIcon' && p.profile) send(m.context, { type: 'setProfileIcon', profile: p.profile, icon: p.icon || undefined });
 });
+
+// An AI assistant in Stream Deck (8 and later) asks what an action's settings are, and for the names they use
+deck.on('getConfigurationContext', (m) => deck.reply('didReceiveConfigurationContext', m.id, assistantContext(m.action, PREFIX, log)));
+deck.on('invokeMethod', (m) => deck.reply('didInvokeMethod', m.id, assistantMethod(m.payload?.name, engine)));
 
 deck.on('closed', () => process.exit(0));
 

@@ -17,6 +17,15 @@ Key images:
 
 A key that can't do its job (the engine isn't running, the character isn't logged in) shows Stream Deck's alert.
 
+## AI assistants
+
+Stream Deck 8 and later has an MCP server that lets an AI assistant work with Stream Deck. Through it, an assistant can:
+
+- read what each of the four actions does and which settings it has;
+- place and set up the plugin's keys;
+- ask for the names those settings need, with the plugin's one method, `get_kaos_manager_names`: the profiles, the loaded profile's groups and the logged-in characters. It only reads what the engine already reported and changes nothing;
+- press keys, but only on Stream Deck's virtual "MCP Deck". Such a press does what a press on a real key does. It can't turn dials.
+
 ## How it's built
 
 Plain JavaScript on the Node.js 24 that Stream Deck ships, with no packages and no build step (Stream Deck SDK version 2, the WebSocket protocol):
@@ -28,11 +37,13 @@ Plain JavaScript on the Node.js 24 that Stream Deck ships, with no packages and 
 - `code/icons.js`: the key images, drawn as SVG (symbols, initials, portraits); the property inspector uses it too.
 - `code/tabler.js`: the symbols, from [Tabler Icons](https://tabler.io/icons) (MIT, `code/TABLER-LICENSE.txt`), fetched by `python streamdeck/make_tabler.py`; the icon list is in that script.
 - `code/portraits.js`: fetches and keeps the portraits.
+- `code/assistant.js`: answers an AI assistant's questions: an action's settings and `get_kaos_manager_names`.
+- `ea/<action>/`: what an AI assistant reads about each action, named in `manifest.json`: `action.md` (what it does and needs) and `settings-schema.json` (its settings). Keep both in step with the action's settings in `ui/` and `code/`.
 - `ui/`: the settings shown under a key in Stream Deck.
 - `profiles/`: the Stream Deck profiles the KAOS panel key opens, one per 5 x 3 device type (Stream Deck, Stream Deck Mobile, Virtual Stream Deck), made by `python streamdeck/make_profiles.py` from a profile exported from the Stream Deck app (`profile-source/`). A plugin may only switch to profiles it ships, and a bundled profile installs only on its own device type. Stream Deck installs them once, with the plugin, as editable profiles; keep the name "KAOS Manager". To change the starting layout, export a new profile over the one in `profile-source/` and run the script again.
 - `imgs/`: made by `python streamdeck/make_images.py` from `assets/logo-256.png`.
 
-It needs Stream Deck 7 or later (for Node.js 24). Its log is `logs/plugin.log` in the installed plugin folder.
+It needs Stream Deck 7 or later (for Node.js 24), and 8 or later for AI assistants. Its log is `logs/plugin.log` in the installed plugin folder.
 
 ## Installing
 
@@ -44,7 +55,9 @@ This copies the plugin to `%APPDATA%\Elgato\StreamDeck\Plugins` and restarts Str
 
 ## Data sent to CCP
 
-Only this plugin contacts CCP, for portraits on keys set to show one: it sends the character's name to CCP's ESI to look up its ID, then downloads the portrait from CCP's image server. Nothing else is sent anywhere.
+Only this plugin contacts CCP, for portraits on keys set to show one: it sends the character's name to CCP's ESI to look up its ID, then downloads the portrait from CCP's image server. The plugin sends nothing else over the internet.
+
+An AI assistant you connect to Stream Deck can read the names of your profiles, groups and logged-in characters (see [AI assistants](#ai-assistants)). The plugin gives them only to Stream Deck, when the assistant asks.
 
 ## CCP Games
 

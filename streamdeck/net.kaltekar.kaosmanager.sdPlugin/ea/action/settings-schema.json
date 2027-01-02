@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "title": "Action",
+      "description": "What a press does.",
+      "oneOf": [
+        {
+          "const": "toggleSuspend",
+          "title": "Suspend hotkeys"
+        },
+        {
+          "const": "togglePausePreviews",
+          "title": "Pause live previews"
+        },
+        {
+          "const": "toggleMinimizeInactive",
+          "title": "Toggle minimize inactive"
+        },
+        {
+          "const": "minimizeAll",
+          "title": "Minimize all"
+        },
+        {
+          "const": "activateCharacter",
+          "title": "Character"
+        },
+        {
+          "const": "cycleGroup",
+          "title": "Group"
+        },
+        {
+          "const": "openSettings",
+          "title": "Open settings"
+        }
+      ],
+      "default": "toggleSuspend"
+    },
+    "character": {
+      "title": "Character",
+      "description": "Exact name of the EVE Online character whose client comes to the front. Needed when kind is activateCharacter, ignored otherwise.",
+      "type": "string",
+      "x-method": "get_kaos_manager_names"
+    },
+    "group": {
+      "title": "Group",
+      "description": "Name of the character group to step through, from get_kaos_manager_names. Needed when kind is cycleGroup, ignored otherwise.",
+      "type": "string",
+      "x-method": "get_kaos_manager_names"
+    },
+    "direction": {
+      "title": "Direction",
+      "description": "Which way to step through the group. Only used when kind is cycleGroup. Defaults to forward.",
+      "oneOf": [
+        {
+          "const": "forward",
+          "title": "Next"
+        },
+        {
+          "const": "back",
+          "title": "Previous"
+        }
+      ],
+      "default": "forward"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "additionalProperties": false
+}

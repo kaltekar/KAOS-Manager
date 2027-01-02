@@ -77,6 +77,11 @@ class StreamDeck extends EventEmitter {
     this.#send({ event: 'sendToPropertyInspector', context, action, payload });
   }
 
+  /** Answers a request that has an id (an AI assistant's). Such an answer has no context. */
+  reply(event, id, payload) {
+    this.#send({ event, id, payload });
+  }
+
   #send(message) {
     if (this.#ws?.readyState === WebSocket.OPEN) this.#ws.send(JSON.stringify(message));
   }

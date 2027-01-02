@@ -74,9 +74,9 @@ The [tray menu](docs/USER-GUIDE.md#tray-menu)'s "Save client positions" and "Sav
 
 ## Stream Deck
 
-The Stream Deck plugin switches profiles and runs KAOS Manager actions (suspend hotkeys, pause live previews, minimize, a character, a group, open settings). The installer installs it by default when it finds Stream Deck; untick "Install the Stream Deck plugin" to leave it out. Stream Deck loads it after a restart, which the last page offers; after a silent install, restart Stream Deck yourself. Uninstalling KAOS Manager removes the plugin. The file `KAOS-Manager-StreamDeck-<version>.streamDeckPlugin` from the Releases page installs it on its own. It needs Stream Deck 7 or later. See [streamdeck/README.md](streamdeck/README.md).
+The Stream Deck plugin switches profiles and runs KAOS Manager actions (suspend hotkeys, pause live previews, minimize, a character, a group, open settings). The installer installs it by default when it finds Stream Deck; untick "Install the Stream Deck plugin" to leave it out. Stream Deck loads it after a restart, which the last page offers; after a silent install, restart Stream Deck yourself. Uninstalling KAOS Manager removes the plugin. The file `KAOS-Manager-StreamDeck-<version>.streamDeckPlugin` from the Releases page installs it on its own. It needs Stream Deck 7 or later. With Stream Deck 8 or later, an AI assistant connected to Stream Deck can also set up the plugin's keys for you. See [streamdeck/README.md](streamdeck/README.md).
 
-Only the Stream Deck plugin contacts CCP, for portraits on keys set to show one: it sends the character's name to CCP's ESI to look up its ID, then downloads the portrait from CCP's image server. Nothing else is sent anywhere.
+Only the Stream Deck plugin contacts CCP, for portraits on keys set to show one: it sends the character's name to CCP's ESI to look up its ID, then downloads the portrait from CCP's image server. An AI assistant you connect to Stream Deck can read the names of your profiles, groups and logged-in characters. Nothing else is sent anywhere.
 
 ## Credits and license
 

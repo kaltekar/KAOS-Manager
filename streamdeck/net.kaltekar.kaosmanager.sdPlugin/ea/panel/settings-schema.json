@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "title": "Press",
+      "description": "Whether a press opens the KAOS Manager Stream Deck profile or returns to the previous one. Defaults to open.",
+      "oneOf": [
+        {
+          "const": "open",
+          "title": "Open KAOS Manager profile"
+        },
+        {
+          "const": "back",
+          "title": "Back to previous profile"
+        }
+      ],
+      "default": "open"
+    }
+  },
+  "additionalProperties": false
+}

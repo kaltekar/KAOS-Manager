@@ -28,6 +28,8 @@
       "Name": "KAOS panel",
       "UUID": "net.kaltekar.kaosmanager.panel",
       "Tooltip": "Opens the KAOS Manager Stream Deck profile (or goes back); shows the loaded profile, suspend and clients.",
+      "Description": "ea/panel/action.md",
+      "SettingsSchema": "ea/panel/settings-schema.json",
       "Icon": "imgs/action-panel",
       "PropertyInspectorPath": "ui/panel.html",
       "Controllers": [
@@ -51,6 +53,8 @@
       "Name": "Switch profile",
       "UUID": "net.kaltekar.kaosmanager.profile",
       "Tooltip": "Loads a profile; lit while it's loaded.",
+      "Description": "ea/profile/action.md",
+      "SettingsSchema": "ea/profile/settings-schema.json",
       "Icon": "imgs/action-profile",
       "PropertyInspectorPath": "ui/profile.html",
       "Controllers": [
@@ -75,6 +79,8 @@
       "Name": "Action",
       "UUID": "net.kaltekar.kaosmanager.action",
       "Tooltip": "Suspend hotkeys, pause previews, minimize, a character or a group.",
+      "Description": "ea/action/action.md",
+      "SettingsSchema": "ea/action/settings-schema.json",
       "Icon": "imgs/action-run",
       "PropertyInspectorPath": "ui/action.html",
       "Controllers": [
@@ -99,6 +105,8 @@
       "Name": "Profile dial",
       "UUID": "net.kaltekar.kaosmanager.dial",
       "Tooltip": "Turn to pick a profile, press to load it.",
+      "Description": "ea/dial/action.md",
+      "SettingsSchema": "ea/dial/settings-schema.json",
       "Icon": "imgs/action-dial",
       "Controllers": [
         "Encoder"
